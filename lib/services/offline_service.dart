@@ -539,6 +539,8 @@ class OfflineService {
       await dio.download(
         url,
         filePath,
+        options: Options(
+            headers: {'User-Agent': subsonicService.identity.userAgent}),
         onReceiveProgress: (received, total) {
           if (total > 0 && onProgress != null) {
             onProgress(received / total);
@@ -564,7 +566,12 @@ class OfflineService {
           if (coverUrl.isNotEmpty) {
             final dioCover = Dio();
             final songCoverPath = _getCoverArtPath(song.id);
-            await dioCover.download(coverUrl, songCoverPath);
+            await dioCover.download(
+              coverUrl,
+              songCoverPath,
+              options: Options(
+                  headers: {'User-Agent': subsonicService.identity.userAgent}),
+            );
 
             final artIdPath = _getCoverArtByArtIdPath(song.coverArt!);
             if (!File(artIdPath).existsSync()) {
@@ -650,7 +657,8 @@ class OfflineService {
     await _prefs?.setBool(_keyAutoDownloadFavorites, value);
   }
 
-  Future<void> autoDownloadIfEnabled(Song song, SubsonicService subsonicService, dynamic libraryProvider) async {
+  Future<void> autoDownloadIfEnabled(Song song, SubsonicService subsonicService,
+      dynamic libraryProvider) async {
     if (getAutoDownloadFavorites()) {
       if (libraryProvider != null) {
         libraryProvider.cacheSongLocally(song);
