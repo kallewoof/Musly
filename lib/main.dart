@@ -16,6 +16,7 @@ import 'l10n/app_localizations.dart';
 import 'models/server_config.dart';
 import 'services/services.dart';
 import 'services/audio_handler.dart';
+import 'services/favorite_control_service.dart';
 import 'services/server_route_watcher.dart';
 import 'services/transcoding_service.dart';
 import 'services/local_music_service.dart';
@@ -203,6 +204,9 @@ void main() async {
   playerProvider.setServerConfigLoaded(authProvider.savedConfigLoaded);
   final libraryProvider = LibraryProvider(subsonicService, audioHandler);
   playerProvider.setLibraryProvider(libraryProvider);
+  if (!kIsWeb && Platform.isIOS) {
+    FavoriteControlService(playerProvider).start();
+  }
 
   final offlineServiceForAuto = OfflineService();
   final androidAutoService = AndroidAutoService(
