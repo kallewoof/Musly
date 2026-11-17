@@ -451,22 +451,26 @@ class _MiniPlayerControls extends StatelessWidget {
                             },
                           ),
                         if (showShuffle && !isRadio)
-                          Selector<PlayerProvider, bool>(
-                            selector: (_, p) => p.shuffleEnabled,
-                            builder: (context, shuffleEnabled, _) {
+                          Selector<PlayerProvider, ShuffleState>(
+                            selector: (_, p) => p.shuffleState,
+                            builder: (context, shuffleState, _) {
                               return IconButton(
-                                onPressed: provider.toggleShuffle,
+                                onPressed: provider.cycleShuffle,
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(
                                     minWidth: 44, minHeight: 44),
                                 icon: Icon(
-                                  isApple
-                                      ? CupertinoIcons.shuffle
-                                      : Icons.shuffle_rounded,
+                                  shuffleState == ShuffleState.smart
+                                      ? (isApple
+                                          ? CupertinoIcons.sparkles
+                                          : Icons.auto_awesome_rounded)
+                                      : (isApple
+                                          ? CupertinoIcons.shuffle
+                                          : Icons.shuffle_rounded),
                                   size:
                                       ScreenHelper.miniPlayerIconSize(context),
                                 ),
-                                color: shuffleEnabled
+                                color: shuffleState != ShuffleState.off
                                     ? Theme.of(context).colorScheme.primary
                                     : color,
                               );
