@@ -19,6 +19,7 @@ import 'services/audio_handler.dart';
 import 'services/favorite_control_service.dart';
 import 'services/playback_reporter.dart';
 import 'services/star_refresher.dart';
+import 'services/startup_queue_adopter.dart';
 import 'services/server_route_watcher.dart';
 import 'services/transcoding_service.dart';
 import 'services/local_music_service.dart';
@@ -213,6 +214,7 @@ void main() async {
           recommendations: recommendationService)
       .start();
   StarRefresher(playerProvider).start();
+  StartupQueueAdopter(authProvider, playerProvider).start();
 
   final offlineServiceForAuto = OfflineService();
   final androidAutoService = AndroidAutoService(

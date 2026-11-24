@@ -706,6 +706,13 @@ class PlayerProvider extends ChangeNotifier
     return reasons;
   }
 
+  /// Adopts another device's queue once at start-up, after this device's own saved queue is restored (the
+  /// restore would otherwise overwrite it): a fresh start shows where the other device is.
+  Future<void> adoptRemoteQueueAtStart() async {
+    await _queueRestored;
+    await adoptRemoteQueue();
+  }
+
   /// Adopts the play queue another device left on the server, so pressing play here continues where
   /// that device stopped. [PlayQueueSync.takeForeign] decides whether there is one to adopt.
   Future<bool> adoptRemoteQueue() async {
