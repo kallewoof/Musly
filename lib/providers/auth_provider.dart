@@ -26,6 +26,11 @@ class AuthProvider extends ChangeNotifier {
   bool _hasOfflineContent = false;
   bool _disposed = false;
   final _savedConfigLoaded = Completer<void>();
+  Timer? _savedConfigRetry;
+
+  /// How long to wait before reading a saved login the keychain could not give yet.
+  @visibleForTesting
+  static Duration lockedRetry = const Duration(seconds: 3);
 
   AuthProvider(this._subsonicService, this._storageService) {
     _loadSavedConfig();
@@ -34,6 +39,7 @@ class AuthProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _savedConfigRetry?.cancel();
     super.dispose();
   }
 
@@ -68,12 +74,22 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _restoreSavedConfig();
     } finally {
-      _completeSavedConfigLoaded();
+      // A login locked in the keychain is still loading: media commands keep waiting for the retry.
+      if (_savedConfigRetry?.isActive != true) _completeSavedConfigLoaded();
     }
   }
 
   Future<void> _restoreSavedConfig() async {
-    final config = await _storageService.getServerConfig();
+    final ServerConfig? config;
+    try {
+      config = await _storageService.getServerConfig();
+    } on SecretsUnavailableException catch (e) {
+      // The login is saved but locked away until the phone is unlocked: still signed in, so the app waits on
+      // its loading screen rather than asking for the password.
+      debugPrint('Saved login not readable yet, retrying: $e');
+      _savedConfigRetry = Timer(lockedRetry, _loadSavedConfig);
+      return;
+    }
     if (_config != null && _config != config) return;
     if (config != null && config.isValid) {
       _config = config;
