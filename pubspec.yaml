@@ -77,6 +77,9 @@ dependencies:
   sqflite_common_ffi: ^2.4.7
 dependency_overrides:
   ffi: ^2.1.4
+  # 2.1.0 with damaged-frame errors no longer fatal: mpv plays past them, the bridge stopped playback.
+  just_audio_media_kit:
+    path: packages/just_audio_media_kit
 dev_dependencies:
   flutter_test:
     sdk: flutter
