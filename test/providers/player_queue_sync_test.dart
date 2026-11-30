@@ -4,6 +4,7 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:musly/models/pick_reason.dart';
 import 'package:musly/models/models.dart';
 import 'package:musly/providers/player_provider.dart';
 import 'package:musly/services/audio_handler.dart';
@@ -112,6 +113,46 @@ void main() {
 
     expect((state?['refill'], state?['shuffle']), ('smartShuffle', true));
     expect(state?['reasons'], isA<Map<String, dynamic>>());
+  });
+
+  // RD: every pick reason a long Smart Shuffle session gathered is sent with the queue, past the server's 64 KiB
+  // limit on its state, so the server refuses the whole queue and the other device never gets the latest song;
+  // or the reasons kept are the oldest, not the upcoming and most recent songs'.
+  test('a long queue goes through, its upcoming songs\' reasons first',
+      () async {
+    server.queueState = true;
+    final queue = [for (var i = 0; i < 1000; i++) song('s$i')];
+    final reason = const ShufflePick(
+            plays: 12,
+            completes: 7,
+            skips: 2,
+            starred: true,
+            artistMean: 0.61803398875,
+            draw: 0.73205080757,
+            typical: 0.64575131106,
+            taste: 0.5,
+            rank: 0.73205080757)
+        .toJson();
+    player = await playerWith({
+      'persistent_queue': jsonEncode([for (final s in queue) s.toJson()]),
+      'persistent_queue_index': 800,
+      'persistent_queue_song_id': 's800',
+      'persistent_queue_position_ms': 0,
+      'persistent_queue_refill': 'smartShuffle',
+      'persistent_queue_reasons':
+          jsonEncode({for (final s in queue) s.id: reason}),
+    });
+    await player.adoptTrackAt(800);
+
+    final state = await pushedState();
+
+    expect(server.saves.last['id'], hasLength(1000));
+    expect(server.saves.last['currentIndex'], ['800']);
+    final sent = server.saves.last['unimouseState']!.single;
+    expect(utf8.encode(sent).length, lessThan(64 * 1024));
+    final reasons = (state!['reasons'] as Map).keys.toSet();
+    expect(reasons, containsAll(['s800', 's801', 's999', 's799']));
+    expect(reasons, isNot(contains('s0')));
   });
 
   // RD: turning shuffle off changes no song or position, so nothing marks the queue changed, and a device that

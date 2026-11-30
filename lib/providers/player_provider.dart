@@ -87,6 +87,7 @@ class PlayerProvider extends ChangeNotifier
     }
     _playingNow = playing;
   }
+
   bool _isLoading = false;
   bool _shuffleEnabled = false;
   bool _gaplessEnabled = Platform.operatingSystem != 'tizen' &&
@@ -759,19 +760,47 @@ class PlayerProvider extends ChangeNotifier
     _queueSync.markChanged(_queue, _currentIndex, _position, state: {
       'shuffle': _shuffleEnabled,
       'refill': _refill.name,
-      'reasons': _reasonsJson(),
+      'reasons': _reasonsJson(budget: _syncedReasonsBytes),
     });
   }
 
-  Map<String, Object?> _reasonsJson() =>
-      _pickReasons.map((id, reason) => MapEntry(id, reason.toJson()));
+  /// The JSON the pick reasons sent with the queue may take. The server refuses a queue whose state is over
+  /// 64 KiB, the queue itself with it; a Smart Shuffle queue gains reasons with every refill.
+  static const _syncedReasonsBytes = 48 * 1024;
+
+  /// The pick reasons of the queue's songs, as saved. Within [budget] bytes of JSON, the current and upcoming
+  /// songs' come first, then those played most recently; the oldest are left out.
+  Map<String, Object?> _reasonsJson({int? budget}) {
+    if (budget == null) {
+      return _pickReasons.map((id, reason) => MapEntry(id, reason.toJson()));
+    }
+    final from = _currentIndex.clamp(0, _queue.length);
+    final out = <String, Object?>{};
+    var size = 2;
+    for (final song in [
+      ..._queue.skip(from),
+      ..._queue.take(from).toList().reversed
+    ]) {
+      final reason = _pickReasons[song.id];
+      if (reason == null || out.containsKey(song.id)) continue;
+      final json = reason.toJson();
+      final bytes = utf8.encode(jsonEncode(song.id)).length +
+          utf8.encode(jsonEncode(json)).length +
+          2;
+      if (size + bytes > budget) break;
+      out[song.id] = json;
+      size += bytes;
+    }
+    return out;
+  }
 
   /// A saved refill mode; one this build does not know is reported, and the queue does not refill.
   static QueueRefill _refillNamed(String? name) {
     if (name == null) return QueueRefill.none;
     final refill = QueueRefill.values.asNameMap()[name];
     if (refill == null) {
-      debugPrint('Saved queue refill "$name" is unknown; the queue will not refill');
+      debugPrint(
+          'Saved queue refill "$name" is unknown; the queue will not refill');
     }
     return refill ?? QueueRefill.none;
   }
@@ -827,8 +856,8 @@ class PlayerProvider extends ChangeNotifier
     // refill or reasons, and leaves this device's shuffle setting as it was.
     final state = remote.state;
     _refill = _refillNamed(state?['refill'] as String?);
-    _pickReasons = _reasonsFrom(
-        state?['reasons'] as Map<String, dynamic>? ?? const {});
+    _pickReasons =
+        _reasonsFrom(state?['reasons'] as Map<String, dynamic>? ?? const {});
     if (state?['shuffle'] case final bool shuffle) {
       _shuffleEnabled = shuffle;
       _shuffleHistory.clear();
@@ -2305,7 +2334,6 @@ class PlayerProvider extends ChangeNotifier
         }
       }
 
-
       _updateAndroidAuto();
     } catch (e) {
       debugPrint('[Player] âœ— Error playing song "${song.title}": $e');
@@ -2843,8 +2871,10 @@ class PlayerProvider extends ChangeNotifier
   /// Makes [upcoming] the queue after the current song, which keeps playing where it is. The gapless source
   /// is edited around the playing item rather than rebuilt: setting a new source restarts the song. Edits run
   /// one at a time: two interleaved (a quick double click on shuffle) leave the source out of step with the queue.
-  Future<void> _replaceUpcoming(List<Song> upcoming) => _upcomingEdit =
-      _upcomingEdit.catchError((_) {}).then((_) => _replaceUpcomingNow(upcoming));
+  Future<void> _replaceUpcoming(List<Song> upcoming) =>
+      _upcomingEdit = _upcomingEdit
+          .catchError((_) {})
+          .then((_) => _replaceUpcomingNow(upcoming));
   Future<void> _upcomingEdit = Future.value();
 
   Future<void> _replaceUpcomingNow(List<Song> upcoming) async {
