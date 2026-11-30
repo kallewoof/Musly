@@ -12,6 +12,9 @@ class _StarServer {
   HttpServer? _server;
   late int port;
   final calls = <String>[];
+
+  /// The users the star and unstar requests came as, in [calls]' order.
+  final callers = <String?>[];
   bool refuse = false;
 
   /// An HTTP status other than 200, as a proxy in front of a restarting server answers.
@@ -48,6 +51,7 @@ class _StarServer {
       }
       if (op == 'star' || op == 'unstar') {
         calls.add('$op ${q['id'] ?? q['albumId'] ?? q['artistId']}');
+        callers.add(q['u']);
       }
       await Future<void>.delayed(delay);
       if (!refuse && q['id'] != null) {
@@ -210,5 +214,46 @@ void main() {
       expect(await answer, isTrue);
       await tap;
     });
+  });
+
+  Future<void> signIn(String user) => service.configure(ServerConfig(
+      serverUrl: 'http://127.0.0.1:${server.port}',
+      username: user,
+      password: 'p'));
+
+  // RD: pending stars are kept for whoever signs in next, so after switching accounts on the same server (song
+  // ids are shared) one person's offline favourite is sent as another's.
+  test('a star kept offline is sent only as the account that made it, once',
+      () async {
+    await signIn('alice');
+    await server.down();
+    await service.star(id: 'song1');
+    await server.up();
+
+    await signIn('bob');
+    await service.flushPendingStars();
+    expect(server.calls, isEmpty);
+
+    await signIn('alice');
+    await service.flushPendingStars();
+    await service.flushPendingStars();
+    expect(server.calls, ['star song1']);
+    expect(server.callers, ['alice']);
+  });
+
+  // RD: stars kept before they were kept per account are lost on the update, or sent as every account in turn.
+  test('stars kept before the update are sent as the signed-in account',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      'pending_stars': '{"id=song9":{"op":"star","params":{"id":"song9"}}}',
+    });
+    await signIn('alice');
+
+    await service.flushPendingStars();
+    await signIn('bob');
+    await service.flushPendingStars();
+
+    expect(server.calls, ['star song9']);
+    expect(server.callers, ['alice']);
   });
 }

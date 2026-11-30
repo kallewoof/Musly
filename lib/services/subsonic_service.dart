@@ -1188,7 +1188,14 @@ class SubsonicService {
     await _starOrQueue('unstar', params);
   }
 
-  static const _keyPendingStars = 'pending_stars';
+  /// Kept per account (server and username): two accounts on one server share song ids, so a star kept while
+  /// one was signed in must never be sent as the other.
+  String get _keyPendingStars =>
+      'pending_stars:${_config?.serverUrl ?? ''}|${_config?.username ?? ''}';
+
+  /// Where pending stars were kept before they were kept per account. They are taken as the account's that
+  /// is signed in when they are first read, the one most likely to have made them.
+  static const _keyPendingStarsUnowned = 'pending_stars';
 
   /// Sends a star or unstar now or, when the server cannot be reached, keeps it for [flushPendingStars].
   /// One pending action per item: the latest wins, and one that reaches the server clears the older one,
@@ -1263,8 +1270,15 @@ class SubsonicService {
           .join('&');
 
   Future<Map<String, Map<String, dynamic>>> _pendingStars() async {
-    final raw =
-        (await SharedPreferences.getInstance()).getString(_keyPendingStars);
+    final prefs = await SharedPreferences.getInstance();
+    final unowned = prefs.getString(_keyPendingStarsUnowned);
+    if (unowned != null && _config != null) {
+      if (prefs.getString(_keyPendingStars) == null) {
+        await prefs.setString(_keyPendingStars, unowned);
+      }
+      await prefs.remove(_keyPendingStarsUnowned);
+    }
+    final raw = prefs.getString(_keyPendingStars);
     if (raw == null) return {};
     return (json.decode(raw) as Map<String, dynamic>)
         .map((k, v) => MapEntry(k, v as Map<String, dynamic>));
