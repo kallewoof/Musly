@@ -9,6 +9,9 @@ class FakeKeychain extends FlutterSecureStorage {
   final Map<String, String> items;
   bool locked = false;
 
+  /// Refuses writes only, reads still working.
+  bool refuseWrites = false;
+
   void _check() {
     if (locked) {
       throw PlatformException(
@@ -56,6 +59,10 @@ class FakeKeychain extends FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     _check();
+    if (refuseWrites) {
+      throw PlatformException(
+          code: 'Unexpected security result code', message: 'Code: -25299');
+    }
     if (value == null) {
       items.remove(key);
     } else {

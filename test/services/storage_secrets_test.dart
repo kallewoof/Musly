@@ -46,8 +46,8 @@ void main() {
       ..items['server_pwd_active'] = 'secret'
       ..locked = true;
 
-    await expectLater(storage.getServerConfig(),
-        throwsA(isA<SecretsUnavailableException>()));
+    await expectLater(
+        storage.getServerConfig(), throwsA(isA<SecretsUnavailableException>()));
 
     keychain.locked = false;
     expect((await storage.getServerConfig())?.password, 'secret');
@@ -55,8 +55,7 @@ void main() {
 
   // RD: the secrets kept before the accessibility change are never moved, or are read only where they now
   // belong, so after the update every saved password is gone and the user is signed out.
-  test('secrets kept the old way are moved to the new accessibility',
-      () async {
+  test('secrets kept the old way are moved to the new accessibility', () async {
     await start(old: {'server_pwd_active': 'secret', 'other': 'x'});
 
     expect((await storage.getServerConfig())?.password, 'secret');
@@ -89,12 +88,52 @@ void main() {
     await start(old: {'server_pwd_active': 'secret'});
     unlockedOnly.locked = true;
     keychain.locked = true;
-    await expectLater(storage.getServerConfig(),
-        throwsA(isA<SecretsUnavailableException>()));
+    await expectLater(
+        storage.getServerConfig(), throwsA(isA<SecretsUnavailableException>()));
 
     unlockedOnly.locked = false;
     keychain.locked = false;
     expect((await storage.getServerConfig())?.password, 'secret');
     expect(unlockedOnly.items, isEmpty);
+  });
+
+  // RD: a password saved while the keychain refused writes is kept in the fallback, which is read only when the
+  // keychain throws; once it works again its empty answer wins, the saved login looks incomplete, and the user
+  // is asked to sign in again.
+  test('a password kept aside while the keychain failed is found once it works',
+      () async {
+    await start(withConfig: false, prefs: {'secrets_first_unlock': true});
+    keychain.locked = true;
+    await storage.saveServerConfig(ServerConfig(
+        serverUrl: 'https://music.example.com',
+        username: 'u',
+        password: 'secret'));
+    keychain.locked = false;
+
+    expect((await storage.getServerConfig())?.password, 'secret');
+    expect(keychain.items['server_pwd_active'], 'secret');
+    expect(
+        (await SharedPreferences.getInstance())
+            .getKeys()
+            .where((k) => k.startsWith('fallback_secure_')),
+        isEmpty);
+  });
+
+  // RD: the fallback is cleared before the keychain has the value, so a keychain that reads but refuses the
+  // write loses the password for good.
+  test('the kept password stays aside while the keychain cannot take it',
+      () async {
+    await start(withConfig: false, prefs: {'secrets_first_unlock': true});
+    keychain.locked = true;
+    await storage.saveServerConfig(ServerConfig(
+        serverUrl: 'https://music.example.com',
+        username: 'u',
+        password: 'secret'));
+    keychain
+      ..locked = false
+      ..refuseWrites = true;
+
+    expect((await storage.getServerConfig())?.password, 'secret');
+    expect((await storage.getServerConfig())?.password, 'secret');
   });
 }

@@ -146,45 +146,50 @@ class StorageService {
   /// [mustRead]: a secret the saved config needs, so a failed read throws [SecretsUnavailableException]
   /// rather than returning null, which means there is none.
   Future<String?> _safeSecureRead(String key, {bool mustRead = false}) async {
+    final String? value;
     try {
-      return await _secureStorage.read(key: key) ??
+      value = await _secureStorage.read(key: key) ??
           (await _secretsMoved()
               ? null
               : await unlockedOnlyStorage.read(key: key));
-    } on PlatformException catch (e) {
-      debugPrint('Secure storage read failed for $key: ${e.message}');
-      final prefs = await _prefs;
-      final val = prefs.getString('fallback_secure_$key');
-      if (val != null) {
-        final plain = await _deobfuscate(val);
-        if (!val.startsWith('v2:') && plain.isNotEmpty) {
-          final upgraded = await _obfuscate(plain);
-          await prefs.setString('fallback_secure_$key', upgraded);
-        }
-        return plain;
-      }
-      if (mustRead) throw SecretsUnavailableException(key, e);
-      return null;
     } catch (e) {
-      debugPrint('Unknown secure storage read error: $e');
-      final prefs = await _prefs;
-      final val = prefs.getString('fallback_secure_$key');
-      if (val != null) {
-        final plain = await _deobfuscate(val);
-        if (!val.startsWith('v2:') && plain.isNotEmpty) {
-          final upgraded = await _obfuscate(plain);
-          await prefs.setString('fallback_secure_$key', upgraded);
-        }
-        return plain;
-      }
+      debugPrint('Secure storage read failed for $key: $e');
+      final kept = await _readFallback(key);
+      if (kept != null) return kept;
       if (mustRead) throw SecretsUnavailableException(key, e);
       return null;
     }
+    if (value != null) return value;
+    // A value written while the keychain refused writes is in the fallback; now that it reads again, the value
+    // moves into it, and leaves the fallback only once the keychain has it.
+    final kept = await _readFallback(key);
+    if (kept == null) return null;
+    try {
+      await _secureStorage.write(key: key, value: kept);
+      await (await _prefs).remove('fallback_secure_$key');
+    } catch (e) {
+      debugPrint('Secret $key stays in the fallback: $e');
+    }
+    return kept;
+  }
+
+  /// The value [_safeSecureWrite] kept outside the keychain, if any.
+  Future<String?> _readFallback(String key) async {
+    final prefs = await _prefs;
+    final val = prefs.getString('fallback_secure_$key');
+    if (val == null) return null;
+    final plain = await _deobfuscate(val);
+    if (!val.startsWith('v2:') && plain.isNotEmpty) {
+      await prefs.setString('fallback_secure_$key', await _obfuscate(plain));
+    }
+    return plain;
   }
 
   Future<void> _safeSecureWrite(String key, String value) async {
     try {
       await _secureStorage.write(key: key, value: value);
+      // An older value kept while the keychain refused writes would otherwise come back if this one is removed.
+      await (await _prefs).remove('fallback_secure_$key');
     } on PlatformException catch (e) {
       debugPrint('Secure storage write failed for $key: ${e.message}');
       final prefs = await _prefs;
