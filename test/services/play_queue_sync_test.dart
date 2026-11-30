@@ -227,4 +227,19 @@ void main() {
     expect(server.queue?['entry'].map((e) => e['id']).toList(), ['b']);
     expect(sync.hasUnsentChange, isFalse);
   });
+
+  // RD: the pending queue change outlives a switch of account, so the next push sends one account's queue as the
+  // other's (same server, same song ids), overwriting the queue that account left.
+  test('a change made under one account is never sent as another', () async {
+    sync.markChanged([_song('a'), _song('b')], 1, Duration.zero);
+    await service.configure(ServerConfig(
+        serverUrl: 'http://127.0.0.1:${server.port}',
+        username: 'someone-else',
+        password: 'p'));
+
+    await sync.flush();
+
+    expect(server.saves, isEmpty);
+    expect(sync.hasUnsentChange, isFalse);
+  });
 }

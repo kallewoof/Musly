@@ -35,14 +35,30 @@ class PlayQueueSync {
       !_service.isYoutube &&
       (await _service.openSubsonicExtensions()).contains('indexBasedQueue');
 
-  bool get hasUnsentChange => _pending != null;
+  /// The account (server and username) a change is made under; its queue is never sent as another.
+  String get _account =>
+      '${_service.config?.serverUrl ?? ''}|${_service.config?.username ?? ''}';
+
+  /// The pending change, if it was made under the account signed in now. One made under another account is
+  /// dropped: that account's queue is not this one's, and the user left it by switching.
+  _Snapshot? get _pendingHere {
+    final p = _pending;
+    if (p != null && p.account != _account) {
+      debugPrint('[PlayQueueSync] change made under another account dropped');
+      _pending = null;
+      return null;
+    }
+    return p;
+  }
+
+  bool get hasUnsentChange => _pendingHere != null;
 
   /// Records this device's queue as changed. Nothing is sent until [flush]: the caller decides when a
   /// change is worth a request (pause, backgrounding, a periodic tick). A queue that cannot be pushed
   /// (empty, or playing a local file) discards the older pending change rather than leaving it to be sent.
   void markChanged(List<Song> queue, int currentIndex, Duration position,
       {Map<String, Object?>? state}) {
-    _pending = _Snapshot.of(queue, currentIndex, position, state);
+    _pending = _Snapshot.of(queue, currentIndex, position, state, _account);
   }
 
   /// Pushes the unsent change, if any, now. A failed push stays pending for the next attempt.
@@ -56,7 +72,7 @@ class PlayQueueSync {
   }
 
   Future<void> _flushNow() async {
-    final snapshot = _pending;
+    final snapshot = _pendingHere;
     if (snapshot == null || !await _available()) return;
     try {
       if (snapshot.failed && await _savedElsewhereSince(snapshot)) {
@@ -89,7 +105,7 @@ class PlayQueueSync {
 
   Future<RemotePlayQueue?> takeForeign() async {
     if (!await _available()) return null;
-    if (_pending != null) {
+    if (_pendingHere != null) {
       await flush();
       return null;
     }
@@ -114,8 +130,11 @@ class PlayQueueSync {
 }
 
 class _Snapshot {
-  _Snapshot(this.songIds, this.currentIndex, this.position, this.state)
+  _Snapshot(
+      this.songIds, this.currentIndex, this.position, this.state, this.account)
       : madeAt = DateTime.now();
+
+  final String account;
 
   final List<String> songIds;
   final int currentIndex;
@@ -127,7 +146,7 @@ class _Snapshot {
   /// Only server songs can be named to the server; local files are dropped and the index follows the
   /// current song. Null when nothing can be pushed: an empty queue, or a current song that is local.
   static _Snapshot? of(List<Song> queue, int currentIndex, Duration position,
-      Map<String, Object?>? state) {
+      Map<String, Object?>? state, String account) {
     if (currentIndex < 0 || currentIndex >= queue.length) return null;
     if (queue[currentIndex].isLocal) return null;
     final ids = <String>[];
@@ -137,6 +156,6 @@ class _Snapshot {
       if (i == currentIndex) index = ids.length;
       ids.add(queue[i].id);
     }
-    return _Snapshot(ids, index, position, state);
+    return _Snapshot(ids, index, position, state, account);
   }
 }
