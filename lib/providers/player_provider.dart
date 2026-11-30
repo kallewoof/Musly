@@ -71,7 +71,22 @@ class PlayerProvider extends ChangeNotifier
 
   List<Song> _queue = [];
   int _currentIndex = -1;
-  bool _isPlaying = false;
+  bool _playingNow = false;
+  bool get _isPlaying => _playingNow;
+
+  /// Every change of the playing state goes through here, so the listen clock banks the time played before
+  /// a pause and starts a fresh interval on resume: a pause is not listening.
+  set _isPlaying(bool playing) {
+    if (playing == _playingNow) return;
+    final now = DateTime.now();
+    if (playing) {
+      _songPlaybackStartTime = now;
+    } else if (_songPlaybackStartTime case final start?) {
+      _songAccumulatedPlayTime += now.difference(start);
+      _songPlaybackStartTime = null;
+    }
+    _playingNow = playing;
+  }
   bool _isLoading = false;
   bool _shuffleEnabled = false;
   bool _gaplessEnabled = Platform.operatingSystem != 'tizen' &&
@@ -135,9 +150,10 @@ class PlayerProvider extends ChangeNotifier
   Song? _trackedSong;
   bool _trackedScrobbled = false;
 
+  /// The time played since the song was tracked: the intervals banked at each pause, plus the one running.
   Duration get _trackedHeard =>
       _songAccumulatedPlayTime +
-      ((_songPlaybackStartTime != null && _isPlaying)
+      (_songPlaybackStartTime != null
           ? DateTime.now().difference(_songPlaybackStartTime!)
           : Duration.zero);
 
@@ -189,7 +205,7 @@ class PlayerProvider extends ChangeNotifier
       );
     }
     _leavingUnjudged = false;
-    _songPlaybackStartTime = DateTime.now();
+    _songPlaybackStartTime = _isPlaying ? DateTime.now() : null;
     _songAccumulatedPlayTime = Duration.zero;
     _trackedSong = song;
     _trackedScrobbled = false;

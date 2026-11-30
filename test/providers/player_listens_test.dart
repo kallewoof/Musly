@@ -337,4 +337,55 @@ void main() {
 
     expect(plays(), isEmpty);
   });
+
+  // RD: the listen clock runs from the song's start whatever happens, so a long pause counts as listening and
+  // an early skip after it becomes a play or a completion.
+  test('a pause does not count as listening', () async {
+    await run(() => player.playSong(songs[0], playlist: songs, startIndex: 0));
+    player.debugSetPlaying(true);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    player.debugSetPlaying(false);
+    await Future<void>.delayed(const Duration(milliseconds: 1000));
+    player.debugSetPlaying(true);
+
+    await run(() => player.playSong(songs[1], playlist: songs, startIndex: 1));
+
+    expect(player.lastLeft?.id, 's0');
+    expect(player.lastLeft!.heard, lessThan(const Duration(milliseconds: 700)));
+  });
+
+  // RD: time played before a pause is never banked, so a song left while paused counts as never heard and a
+  // completed listen disappears from the history.
+  test('time played before a pause counts when the song is left paused',
+      () async {
+    await run(() => player.playSong(songs[0], playlist: songs, startIndex: 0));
+    player.debugSetPlaying(true);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    player.debugSetPlaying(false);
+    await Future<void>.delayed(const Duration(milliseconds: 1000));
+
+    await run(() => player.playSong(songs[1], playlist: songs, startIndex: 1));
+
+    expect(player.lastLeft?.id, 's0');
+    expect(player.lastLeft!.heard,
+        greaterThanOrEqualTo(const Duration(milliseconds: 400)));
+    // The second the song sat paused is not in it.
+    expect(player.lastLeft!.heard, lessThan(const Duration(milliseconds: 900)));
+  });
+
+  // RD: a song that becomes current while paused (the next song of a paused queue, a restored queue) is timed
+  // from that moment, so the time it waited counts as listening.
+  test('a song that becomes current while paused is not timed until it plays',
+      () async {
+    await run(() => player.playSong(songs[0], playlist: songs, startIndex: 0));
+    player.debugSetPlaying(false);
+    // Not awaited: the change is recorded before the volume is set, which tests cannot do.
+    runZonedGuarded(() => unawaited(player.adoptTrackAt(1)), (_, __) {});
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+
+    runZonedGuarded(() => unawaited(player.adoptTrackAt(2)), (_, __) {});
+
+    expect(player.lastLeft?.id, 's1');
+    expect(player.lastLeft!.heard, lessThan(const Duration(milliseconds: 300)));
+  });
 }
