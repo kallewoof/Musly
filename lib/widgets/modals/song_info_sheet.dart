@@ -179,6 +179,8 @@ class _SongInfoSheetState extends State<SongInfoSheet> {
                 row('year', l10n.songInfoYear, '$year'),
               if (_song.genre case final genre?)
                 row('genre', l10n.songInfoGenre, genre),
+              if (_song.comment case final comment? when comment.isNotEmpty)
+                row('comment', l10n.songInfoComment, comment),
             ],
           ),
         ),

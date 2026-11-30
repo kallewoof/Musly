@@ -143,6 +143,29 @@ void main() {
     expect(find.text('played 3× (all devices)'), findsOneWidget);
   });
 
+  // RD: the comment is not parsed or not shown, so where a song came from (a video link kept in its comment) is
+  // nowhere in the app; or an empty comment adds an empty row.
+  testWidgets('shows the file\'s comment, and no row without one',
+      (tester) async {
+    server.fresh =
+        current.copyWith(comment: 'https://video.example.com/watch/sm1');
+    await tester.pumpWidget(app(SongInfoSheet(song: listed)));
+    await tester.pumpAndSettle();
+    expect(find.text('https://video.example.com/watch/sm1'), findsOneWidget);
+    expect(find.text('Comment'), findsOneWidget);
+
+    server.fresh = current.copyWith(comment: '');
+    await tester.pumpWidget(app(SongInfoSheet(song: listed, key: UniqueKey())));
+    await tester.pumpAndSettle();
+    expect(find.text('Comment'), findsNothing);
+  });
+
+  // RD: a song's comment is dropped when the queue is saved, so after a restart the queued copy has none.
+  test('the comment survives the saved queue', () {
+    final song = Song(id: 's1', title: 'Song 1', comment: 'from somewhere');
+    expect(Song.fromJson(song.toJson()).comment, 'from somewhere');
+  });
+
   // RD: the sheet's text cannot be selected, so a song's title cannot be copied to search for it.
   testWidgets('the title and the numbers can be selected', (tester) async {
     server.fresh = current;
