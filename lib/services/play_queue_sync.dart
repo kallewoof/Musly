@@ -27,7 +27,7 @@ class PlayQueueSync {
   static const _keyAdopted = 'play_queue_adopted_changed';
 
   _Snapshot? _pending;
-  Future<void>? _inFlight;
+  Future<void> _flushChain = Future.value();
 
   Future<bool> _available() async =>
       _service.isConfigured &&
@@ -46,29 +46,34 @@ class PlayQueueSync {
   }
 
   /// Pushes the unsent change, if any, now. A failed push stays pending for the next attempt.
-  Future<void> flush() async {
-    await _inFlight;
+  /// Pushes the pending change, one push at a time: a second caller waits for the first to finish, then takes
+  /// whatever is pending by then. Taking a snapshot before an earlier push finished could send an older queue
+  /// after a newer one.
+  Future<void> flush() {
+    final run = _flushChain.then((_) => _flushNow());
+    _flushChain = run.catchError((_) {});
+    return run;
+  }
+
+  Future<void> _flushNow() async {
     final snapshot = _pending;
     if (snapshot == null || !await _available()) return;
-    _inFlight = () async {
-      try {
-        if (snapshot.failed && await _savedElsewhereSince(snapshot)) {
-          debugPrint(
-              '[PlayQueueSync] another device saved since; change dropped');
-        } else {
-          final withState = (await _service.openSubsonicExtensions())
-              .contains('unimouseQueueState');
-          await _service.savePlayQueue(
-              snapshot.songIds, snapshot.currentIndex, snapshot.position,
-              state: withState ? snapshot.state : null);
-        }
-        if (identical(_pending, snapshot)) _pending = null;
-      } catch (e) {
-        snapshot.failed = true;
-        debugPrint('[PlayQueueSync] push failed, kept pending: $e');
+    try {
+      if (snapshot.failed && await _savedElsewhereSince(snapshot)) {
+        debugPrint(
+            '[PlayQueueSync] another device saved since; change dropped');
+      } else {
+        final withState = (await _service.openSubsonicExtensions())
+            .contains('unimouseQueueState');
+        await _service.savePlayQueue(
+            snapshot.songIds, snapshot.currentIndex, snapshot.position,
+            state: withState ? snapshot.state : null);
       }
-    }();
-    await _inFlight;
+      if (identical(_pending, snapshot)) _pending = null;
+    } catch (e) {
+      snapshot.failed = true;
+      debugPrint('[PlayQueueSync] push failed, kept pending: $e');
+    }
   }
 
   /// The server's queue, when another install saved it after this install last adopted one. Call

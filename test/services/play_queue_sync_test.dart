@@ -205,4 +205,26 @@ void main() {
       expect(await sync.takeForeign(), isNull);
     });
   });
+
+  // RD: a second push takes its snapshot while the first is still being prepared, so both go out and, with the
+  // first slower, the server ends up with the older queue while the app believes the newer one was saved.
+  test(
+      'a newer change pushed while an older push is under way ends on the server',
+      () async {
+    server.saveDelays.add(const Duration(milliseconds: 300));
+    sync.markChanged([_song('a')], 0, Duration.zero);
+    final first = sync.flush();
+    // The first push has taken its snapshot and is preparing to send it.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    sync.markChanged([_song('b')], 0, Duration.zero);
+    final second = sync.flush();
+    await Future.wait([first, second]);
+
+    expect(server.saves.map((s) => s['id']), [
+      ['a'],
+      ['b']
+    ]);
+    expect(server.queue?['entry'].map((e) => e['id']).toList(), ['b']);
+    expect(sync.hasUnsentChange, isFalse);
+  });
 }

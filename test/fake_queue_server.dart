@@ -25,6 +25,9 @@ class FakeQueueServer {
 
   /// Delays the queue lookup, to let a test act while a device waits for the server.
   Duration getDelay = Duration.zero;
+
+  /// How long each coming save takes before it is stored, first save first; later saves take none.
+  final saveDelays = <Duration>[];
   int gets = 0;
   Map<String, dynamic>? queue;
   var _clock = 0;
@@ -92,6 +95,8 @@ class FakeQueueServer {
           'error': {'code': 0, 'message': 'down'}
         };
       } else {
+        if (saveDelays.isNotEmpty)
+          await Future<void>.delayed(saveDelays.removeAt(0));
         saves.add(params);
         final ids = params['id'] ?? [];
         saveFromOtherDevice(
