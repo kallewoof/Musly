@@ -421,7 +421,11 @@ class PlayerProvider extends ChangeNotifier
       final savedPositionMs = _prefs!.getInt(_keyQueuePosition) ?? 0;
 
       var targetIndex = savedIndex.clamp(0, restoredSongs.length - 1);
-      if (savedSongId != null && savedSongId.isNotEmpty) {
+      // The saved index, while it still holds the saved song (a song can be queued more than once); the song's
+      // first place in the queue when local files gone missing shifted the index.
+      if (savedSongId != null &&
+          savedSongId.isNotEmpty &&
+          restoredSongs[targetIndex].id != savedSongId) {
         final idIndex = restoredSongs.indexWhere((s) => s.id == savedSongId);
         if (idIndex != -1) targetIndex = idIndex;
       }

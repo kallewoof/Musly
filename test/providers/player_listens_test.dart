@@ -388,4 +388,44 @@ void main() {
     expect(player.lastLeft?.id, 's1');
     expect(player.lastLeft!.heard, lessThan(const Duration(milliseconds: 300)));
   });
+
+  /// Musly started again with [saved] as its queue, at [index], on the song [songId].
+  Future<void> launchWith(List<Song> saved, int index, String songId) async {
+    player.dispose();
+    SharedPreferences.setMockInitialValues({
+      'persistent_queue': jsonEncode([for (final s in saved) s.toJson()]),
+      'persistent_queue_index': index,
+      'persistent_queue_song_id': songId,
+      'persistent_queue_position_ms': 0,
+    });
+    player = PlayerProvider(
+        service,
+        StorageService(),
+        FakeCastService(),
+        UpnpService(),
+        MuslyAudioHandler(),
+        JukeboxService(),
+        TranscodingService());
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+
+  // RD: the restore looks the saved song up by id and takes its first place in the queue, so a queue that holds a
+  // song twice resumes at the earlier copy and replays what came between.
+  test('a song queued twice resumes at the saved copy', () async {
+    final a = Song(id: 'a', title: 'A'), b = Song(id: 'b', title: 'B');
+    await launchWith([a, b, a], 2, 'a');
+
+    expect(player.currentIndex, 2);
+  });
+
+  // RD: the saved index is trusted even when it no longer holds the saved song (songs before it were dropped),
+  // so the queue resumes on the wrong song.
+  test('a saved index that no longer holds the song falls back to the song',
+      () async {
+    final a = Song(id: 'a', title: 'A'), b = Song(id: 'b', title: 'B');
+    await launchWith([a, b], 1, 'a');
+
+    expect(player.currentIndex, 0);
+    expect(player.currentSong?.id, 'a');
+  });
 }
