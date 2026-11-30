@@ -19,6 +19,7 @@ import 'services/favorite_control_service.dart';
 import 'services/playback_reporter.dart';
 import 'services/star_refresher.dart';
 import 'services/startup_queue_adopter.dart';
+import 'services/like_here.dart';
 import 'services/server_route_watcher.dart';
 import 'services/transcoding_service.dart';
 import 'services/local_music_service.dart';
@@ -87,9 +88,9 @@ void main() async {
   }
 
   try {
-    final isTizen = Platform.operatingSystem == 'tizen' || 
-                    Platform.operatingSystem == 'webos' || 
-                    Platform.environment.containsKey('TIZEN_API_VERSION');
+    final isTizen = Platform.operatingSystem == 'tizen' ||
+        Platform.operatingSystem == 'webos' ||
+        Platform.environment.containsKey('TIZEN_API_VERSION');
     if (isTizen) {
       JustAudioPlatform.instance = TizenJustAudioPlatform();
     } else {
@@ -213,6 +214,7 @@ void main() async {
       .start();
   StarRefresher(playerProvider).start();
   StartupQueueAdopter(authProvider, playerProvider).start();
+  final likeHere = LikeHere(playerProvider, subsonicService)..start();
 
   final offlineServiceForAuto = OfflineService();
   final androidAutoService = AndroidAutoService(
@@ -249,6 +251,7 @@ void main() async {
       ),
       ChangeNotifierProvider<LocalMusicService>.value(value: localMusicService),
       ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+      ChangeNotifierProvider<LikeHere>.value(value: likeHere),
       ChangeNotifierProvider<CastService>.value(value: castService),
       ChangeNotifierProvider<LocaleService>.value(value: localeService),
       ChangeNotifierProvider<ThemeService>.value(value: themeService),

@@ -6345,6 +6345,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Comment'**
   String get songInfoComment;
+
+  /// Tooltip of the button that likes the playing song in the user's current context (a workout, home), as well as starring it
+  ///
+  /// In en, this message translates to:
+  /// **'Like here ({where})'**
+  String likeHere(String where);
+
+  /// Tooltip of the like-here button once the playing song is liked in the current context
+  ///
+  /// In en, this message translates to:
+  /// **'Liked here ({where}); tap to take back'**
+  String likedHere(String where);
+
+  /// Shown when liking a song in the current context fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the like here. Try again in a moment.'**
+  String get likeHereFailed;
 }
 
 class _AppLocalizationsDelegate

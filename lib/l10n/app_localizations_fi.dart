@@ -3466,4 +3466,18 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get songInfoComment => 'Comment';
+
+  @override
+  String likeHere(String where) {
+    return 'Like here ($where)';
+  }
+
+  @override
+  String likedHere(String where) {
+    return 'Liked here ($where); tap to take back';
+  }
+
+  @override
+  String get likeHereFailed =>
+      'Could not save the like here. Try again in a moment.';
 }
