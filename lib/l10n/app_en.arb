@@ -4492,5 +4492,27 @@
   "songInfoComment": "Comment",
   "@songInfoComment": {
     "description": "Song info: the file's comment tag, such as where the song came from"
+  },
+  "likeHere": "Like here ({where})",
+  "@likeHere": {
+    "description": "Tooltip of the button that likes the playing song in the user's current context (a workout, home), as well as starring it",
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "likedHere": "Liked here ({where}); tap to take back",
+  "@likedHere": {
+    "description": "Tooltip of the like-here button once the playing song is liked in the current context",
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "likeHereFailed": "Could not save the like here. Try again in a moment.",
+  "@likeHereFailed": {
+    "description": "Shown when liking a song in the current context fails"
   }
 }

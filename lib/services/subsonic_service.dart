@@ -630,6 +630,31 @@ class SubsonicService {
     ];
   }
 
+  /// The user's contexts that are on now (a workout, home) and those song [id] is liked in. Null from a server
+  /// without the `unimouseContextLikes` extension.
+  Future<({List<String> active, List<String> liked})?> getContextNow(
+      String id) async {
+    if (!(await openSubsonicExtensions()).contains('unimouseContextLikes')) {
+      return null;
+    }
+    return _contextNow(await _request('unimouseGetContext', {'id': id}));
+  }
+
+  /// Likes song [id] in the contexts on now, which also stars it, or takes those likes back ([liked] false),
+  /// which leaves the star.
+  Future<({List<String> active, List<String> liked})> likeHere(
+          String id, bool liked) async =>
+      _contextNow(await _request(
+          'unimouseLikeHere', {'id': id, 'liked': liked ? 'true' : 'false'}));
+
+  static ({List<String> active, List<String> liked}) _contextNow(
+      Map<String, dynamic> response) {
+    final now = response['contextNow'] as Map<String, dynamic>? ?? const {};
+    List<String> names(Object? v) =>
+        [for (final n in (v as List<dynamic>? ?? const [])) n.toString()];
+    return (active: names(now['active']), liked: names(now['liked']));
+  }
+
   Future<RemotePlayQueue?> getPlayQueue() async {
     final response = await _request('getPlayQueueByIndex');
     final queue = response['playQueueByIndex'];

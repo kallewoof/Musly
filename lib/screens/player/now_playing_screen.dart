@@ -29,6 +29,7 @@ import 'package:musly/l10n/app_localizations.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:musly/services/tv_detection_service.dart';
 import 'tv_now_playing_screen.dart';
+import '../../widgets/now_playing/like_here_button.dart';
 
 class NowPlayingScreen extends StatefulWidget {
   final ImageProvider image;
@@ -741,6 +742,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               ],
             ),
           ),
+          LikeHereButton(size: isLandscape ? 22 : 24),
           IconButton(
             tooltip: isStarred ? 'Remove from favorites' : 'Add to favorites',
             icon: Icon(
