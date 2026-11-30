@@ -6339,6 +6339,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} never-played songs at liking {from}-{to}%'**
   String tasteMapBand(int count, int from, int to);
+
+  /// Song info: the file's comment tag, such as where the song came from
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get songInfoComment;
 }
 
 class _AppLocalizationsDelegate

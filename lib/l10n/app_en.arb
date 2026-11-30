@@ -4305,5 +4305,9 @@
         "type": "int"
       }
     }
+  },
+  "songInfoComment": "Comment",
+  "@songInfoComment": {
+    "description": "Song info: the file's comment tag, such as where the song came from"
   }
 }

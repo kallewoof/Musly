@@ -10,6 +10,9 @@ class Song {
   final int? track;
   final int? year;
   final String? genre;
+
+  /// The file's comment tag, such as where the song came from.
+  final String? comment;
   final String? coverArt;
   final int? duration;
   final int? bitRate;
@@ -58,6 +61,7 @@ class Song {
     this.track,
     this.year,
     this.genre,
+    this.comment,
     this.coverArt,
     this.duration,
     this.bitRate,
@@ -108,6 +112,7 @@ class Song {
       track: json['track'] as int?,
       year: json['year'] as int?,
       genre: json['genre']?.toString(),
+      comment: json['comment']?.toString(),
       coverArt: json['coverArt']?.toString(),
       duration: json['duration'] as int?,
       bitRate: json['bitRate'] as int?,
@@ -159,6 +164,7 @@ class Song {
       'track': track,
       'year': year,
       'genre': genre,
+      if (comment != null) 'comment': comment,
       'coverArt': coverArt,
       'duration': duration,
       'bitRate': bitRate,
@@ -204,6 +210,7 @@ class Song {
     int? track,
     int? year,
     String? genre,
+    String? comment,
     String? coverArt,
     int? duration,
     int? bitRate,
@@ -236,6 +243,7 @@ class Song {
       track: track ?? this.track,
       year: year ?? this.year,
       genre: genre ?? this.genre,
+      comment: comment ?? this.comment,
       coverArt: coverArt ?? this.coverArt,
       duration: duration ?? this.duration,
       bitRate: bitRate ?? this.bitRate,

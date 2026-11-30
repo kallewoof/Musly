@@ -3475,4 +3475,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String tasteMapBand(int count, int from, int to) {
     return '$count never-played songs at liking $from-$to%';
   }
+
+  @override
+  String get songInfoComment => 'Comment';
 }
