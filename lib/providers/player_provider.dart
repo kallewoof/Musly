@@ -2858,6 +2858,10 @@ class PlayerProvider extends ChangeNotifier
     reasons.remove(current?.id);
     if (picks.isEmpty) return;
     _refill = QueueRefill.smartShuffle;
+    // The current song plays on, and why it came with it.
+    if (_pickReasons[current?.id] case final reason?) {
+      reasons[current!.id] = reason;
+    }
     _pickReasons = reasons;
     if (current != null) {
       _shuffleHistory.clear();
