@@ -302,4 +302,21 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(again.smartShuffleTaste, 0.0);
   });
+
+  // RD: re-picking for the slider replaces every reason, so the song playing on loses why it came, or shows
+  // the new slider's reason it was never picked by.
+  test('moving the slider keeps why the current song came', () async {
+    await start(player.smartShuffle);
+    // As the audio player reports moving on to the next song.
+    await start(() => player.adoptTrackAt(1));
+    final playing = player.currentSong!;
+    final why = player.pickReasonOf(playing.id);
+    expect(why, isNotNull);
+
+    await start(() => player.setSmartShuffleTaste(1));
+
+    expect(player.currentSong, playing);
+    expect(player.pickReasonOf(playing.id), same(why));
+    expect((player.pickReasonOf(player.queue[1].id) as ShufflePick).taste, 1);
+  });
 }
