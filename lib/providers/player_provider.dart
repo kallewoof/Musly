@@ -615,6 +615,7 @@ class PlayerProvider extends ChangeNotifier
     if (_isPlayingRadio || _jukeboxService.enabled) return;
     _queueSync.markChanged(_queue, _currentIndex, _position, state: {
       'shuffle': _shuffleEnabled,
+      'repeat': _repeatMode.name,
       'refill': _refill.name,
       'reasons': _reasonsJson(budget: _syncedReasonsBytes),
     });
@@ -711,7 +712,7 @@ class PlayerProvider extends ChangeNotifier
     } catch (_) {}
     _queue = remote.songs;
     // Played as the saving device played it. A queue saved without state (the web UI, an older Musly) has no
-    // refill or reasons, and leaves this device's shuffle setting as it was.
+    // refill or reasons, and leaves this device's shuffle and repeat settings as they were.
     final state = remote.state;
     _refill = _refillNamed(state?['refill'] as String?);
     _pickReasons =
@@ -720,6 +721,11 @@ class PlayerProvider extends ChangeNotifier
       _shuffleEnabled = shuffle;
       _shuffleHistory.clear();
       _storageService.saveShuffleMode(shuffle);
+    }
+    if (RepeatMode.values.asNameMap()[state?['repeat']] case final repeat?) {
+      _repeatMode = repeat;
+      _applyRepeatModeToAudioPlayer();
+      _storageService.saveRepeatMode(repeat.index);
     }
     _currentIndex = remote.currentIndex;
     _currentSong = remote.songs[remote.currentIndex];
@@ -2878,6 +2884,7 @@ class PlayerProvider extends ChangeNotifier
     _repeatMode = mode;
     _applyRepeatModeToAudioPlayer();
     _storageService.saveRepeatMode(_repeatMode.index);
+    _markQueueChanged();
 
     notifyListeners();
     _updateAllServices();

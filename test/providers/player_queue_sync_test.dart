@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show AppExitResponse;
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musly/models/pick_reason.dart';
 import 'package:musly/models/models.dart';
@@ -170,6 +170,20 @@ void main() {
     expect((await pushedState())?['shuffle'], false);
   });
 
+  // RD: the repeat mode is not sent, or a change of it alone marks nothing changed, so the desktop that takes
+  // over the phone's queue plays on in its own repeat mode, not the repeat-one the phone was looping the song in.
+  test('changing the repeat mode is pushed with the queue', () async {
+    server.queueState = true;
+    player = await playerWith({});
+    player.queue.addAll([song('a'), song('b')]);
+    await player.adoptTrackAt(1);
+    await pushedState();
+
+    player.setRepeatMode(RepeatMode.one);
+
+    expect((await pushedState())?['repeat'], 'one');
+  });
+
   // RD: the state is sent to every server, so a server that does not know it (upstream navidrome, gonic) is
   // sent a parameter it may refuse, failing every queue save.
   test('sends no state to a server without the extension', () async {
@@ -199,6 +213,20 @@ void main() {
     expect((player.currentPickReason as TopHitPick).plays, 7);
   });
 
+  // RD: adoption leaves this device's repeat mode, so the song the phone looped plays once here and moves on;
+  // or the mode is applied but not saved, and a restart brings the old one back.
+  test('adopting a queue takes its repeat mode, and keeps it', () async {
+    player = await playerWith({});
+    player.setRepeatMode(RepeatMode.all);
+    server.saveFromOtherDevice('Musly-ios-other', ['a', 'b'], 1, 0,
+        state: jsonEncode({'repeat': 'one'}));
+
+    expect(await player.adoptRemoteQueue(), isTrue);
+
+    expect(player.repeatMode, RepeatMode.one);
+    expect(await StorageService().getRepeatMode(), RepeatMode.one.index);
+  });
+
   // RD: a queue saved without state (the web UI, an older Musly) turns this device's shuffle off, a setting the
   // user chose here.
   test('a queue saved without state leaves the shuffle setting alone',
@@ -211,6 +239,18 @@ void main() {
 
     expect(player.shuffleEnabled, isTrue);
     expect(player.isSmartShuffle, isFalse);
+  });
+
+  // RD: a queue saved without state (the web UI, an older Musly) resets this device's repeat mode, a setting the
+  // user chose here.
+  test('a queue saved without state leaves the repeat mode alone', () async {
+    player = await playerWith({});
+    player.setRepeatMode(RepeatMode.one);
+    server.saveFromOtherDevice('Navidrome UI', ['a', 'b'], 0, 0);
+
+    expect(await player.adoptRemoteQueue(), isTrue);
+
+    expect(player.repeatMode, RepeatMode.one);
   });
 
   // RD: play() resumes the local queue without asking the server, so pressing play on the desktop ignores
