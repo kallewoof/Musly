@@ -14,6 +14,7 @@ class LikeHereButton extends StatelessWidget {
   static IconData iconFor(List<String> contexts) => switch (contexts.first) {
         'workout' => Icons.fitness_center_rounded,
         'home' => Icons.home_rounded,
+        'car' => Icons.directions_car_rounded,
         _ => Icons.place_rounded,
       };
 
