@@ -320,6 +320,38 @@ void main() {
     expect(player.listenSerial, 0);
   });
 
+  // RD: Back near the end only seeks, so hearing a song to its last moments and again from the start is one
+  // listen; or Back anywhere past the first seconds starts a new one, so restarting a song just begun counts
+  // what little was heard as a listen of its own.
+  test('Back from the last fifth of a song starts a new listen, earlier not',
+      () async {
+    final song = Song(id: 'x0', title: 'X0', duration: 10);
+    await run(() => player.playSong(song, playlist: [song], startIndex: 0));
+    player.debugSetPlaying(true);
+
+    player.takePosition(const Duration(seconds: 7));
+    await run(player.skipPrevious);
+    expect(player.listenSerial, 0);
+
+    player.takePosition(const Duration(seconds: 8));
+    await run(player.skipPrevious);
+    expect(player.listenSerial, 1);
+    expect(player.lastLeft?.id, 'x0');
+    expect(player.lastLeft?.unjudged, isFalse);
+  });
+
+  // RD: a song of unknown length has no last fifth, so every Back past its first seconds is taken as one.
+  test('Back on a song of unknown length only restarts it', () async {
+    final song = Song(id: 'x0', title: 'X0');
+    await run(() => player.playSong(song, playlist: [song], startIndex: 0));
+    player.debugSetPlaying(true);
+
+    player.takePosition(const Duration(seconds: 8));
+    await run(player.skipPrevious);
+
+    expect(player.listenSerial, 0);
+  });
+
   // RD: the play is sent from every path that leaves the song, so one listen counts as two plays.
   test('a listen is sent as a play once, whichever paths retire it', () async {
     final short = await heardFirstOfTwo();

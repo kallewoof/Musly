@@ -2825,8 +2825,8 @@ class PlayerProvider extends ChangeNotifier
 
   int _listenSerial = 0;
 
-  /// Rises each time the current song starts over by itself (repeat one, or repeat all on a one-song queue):
-  /// a new listen to the same song, which the playback reporter judges like a change of song.
+  /// Rises each time the current song starts over as a new listen: by itself (repeat one, or repeat all on a
+  /// one-song queue), or with Back from its last fifth. The playback reporter judges it like a change of song.
   int get listenSerial => _listenSerial;
 
   /// Takes a position the audio player reported. With repeat one (or repeat all on a one-song queue) the
@@ -2839,20 +2839,28 @@ class PlayerProvider extends ChangeNotifier
     final song = _currentSong;
     final loops = _repeatMode == RepeatMode.one ||
         (_repeatMode == RepeatMode.all && _queue.length == 1);
-    final length = _duration > Duration.zero
-        ? _duration
-        : Duration(seconds: song?.duration ?? 0);
-    if (loops &&
-        song != null &&
-        length > Duration.zero &&
-        _position >= length * 0.6 &&
-        position < const Duration(seconds: 5) &&
-        _trackedHeard >= length * 0.5) {
-      _resetScrobbleTracking(song, again: true);
-      _listenSerial++;
-      notifyListeners();
+    if (loops && song != null) {
+      final length = _lengthOf(song);
+      if (length > Duration.zero &&
+          _position >= length * 0.6 &&
+          position < const Duration(seconds: 5) &&
+          _trackedHeard >= length * 0.5) {
+        _listenAgain(song);
+      }
     }
     _position = position;
+  }
+
+  /// The audio player's duration, or the song's own until the player knows it.
+  Duration _lengthOf(Song song) => _duration > Duration.zero
+      ? _duration
+      : Duration(seconds: song.duration ?? 0);
+
+  /// Ends the listen to [song] and starts another of the same song.
+  void _listenAgain(Song song) {
+    _resetScrobbleTracking(song, again: true);
+    _listenSerial++;
+    notifyListeners();
   }
 
   double _smartShuffleTaste = SmartShuffle.neutralTaste;
@@ -2999,6 +3007,12 @@ class PlayerProvider extends ChangeNotifier
       return;
     }
     if (_position.inSeconds > 3) {
+      // Back from the last fifth of the song is to hear it again: what was heard is a listen of its own.
+      if (_currentSong case final song?
+          when _position >= _lengthOf(song) * 0.8 &&
+              _lengthOf(song) > Duration.zero) {
+        _listenAgain(song);
+      }
       await seek(Duration.zero);
       return;
     }
