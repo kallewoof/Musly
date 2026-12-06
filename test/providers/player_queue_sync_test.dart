@@ -49,6 +49,12 @@ void main() {
     return p;
   }
 
+  /// The songs submitted as plays (not "now playing" notices).
+  List<String> plays() => [
+        for (final s in server.scrobbles)
+          if (s['submission']?.single == 'true') s['id']!.single,
+      ];
+
   /// Lets an unawaited push reach the fake server.
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 200));
@@ -74,6 +80,47 @@ void main() {
     expect(player.queue.map((s) => s.id), ['a', 'b', 'c']);
     expect(player.currentSong?.id, 'b');
     expect(player.position, const Duration(seconds: 61));
+  });
+
+  // RD: the adopted song is timed from 0, so finishing a song the phone played most of counts as a skip here,
+  // and as no play anywhere.
+  test('an adopted song counts as heard up to its position', () async {
+    player = await playerWith({});
+    server.saveFromOtherDevice('Musly-ios-other', ['a', 'b'], 0, 199000);
+    expect(await player.adoptRemoteQueue(), isTrue);
+
+    runZonedGuarded(
+        () => unawaited(player.playSong(song('b'),
+            playlist: player.queue, startIndex: 1)),
+        (_, __) {});
+    await settle();
+
+    expect(player.lastLeft?.id, 'a');
+    expect(player.lastLeft?.heard,
+        greaterThanOrEqualTo(const Duration(seconds: 199)));
+    expect(plays(), contains('a'));
+  });
+
+  // RD: the song a sync moves this device away from is judged here, so a song paused part-way is counted as a
+  // play, or as a skip, though the other device carried on with the listening.
+  test('the song a sync leaves is neither a play nor a skip here', () async {
+    player = await playerWith({});
+    player.queue.add(Song(id: 'x', title: 'X', duration: 2));
+    await player.adoptTrackAt(0);
+    player.debugSetPlaying(true);
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    player.debugSetPlaying(false);
+    // Pushed, as going to the background does: an unsent change of this device's would win over the sync.
+    player.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await settle();
+    server.saveFromOtherDevice('Musly-ios-other', ['a', 'b'], 0, 0);
+
+    expect(await player.adoptRemoteQueue(), isTrue);
+    await settle();
+
+    expect(player.lastLeft?.id, 'x');
+    expect(player.lastLeft?.unjudged, isTrue);
+    expect(plays(), isEmpty);
   });
 
   // RD: adopting the other device's queue keeps this device's radio or Smart Shuffle, so the adopted queue is

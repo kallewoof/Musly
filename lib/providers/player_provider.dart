@@ -195,21 +195,25 @@ class PlayerProvider extends ChangeNotifier
   /// again), and moving past a song that never started playing.
   bool _leavingUnjudged = false;
 
-  /// Starts timing a listen to [song]. The listen it replaces is handed on when the song changes, or when
-  /// the same song plays [again] (repeat one starting it over).
-  void _resetScrobbleTracking(Song song, {bool again = false}) {
+  /// Starts timing a listen to [song], [heard] already heard. The listen it replaces is handed on when the
+  /// song changes, or when the same song plays [again] (repeat one starting it over); with [judge] false it
+  /// is handed on unjudged and not counted as a play.
+  void _resetScrobbleTracking(Song song,
+      {bool again = false,
+      Duration heard = Duration.zero,
+      bool judge = true}) {
     final left = _trackedSong;
     if (left != null && (again || left.id != song.id)) {
-      _scrobbleTrackedListen();
+      if (judge) _scrobbleTrackedListen();
       _lastLeft = (
         id: left.id,
         heard: _trackedHeard,
-        unjudged: _leavingUnjudged,
+        unjudged: _leavingUnjudged || !judge,
       );
     }
     _leavingUnjudged = false;
     _songPlaybackStartTime = _isPlaying ? DateTime.now() : null;
-    _songAccumulatedPlayTime = Duration.zero;
+    _songAccumulatedPlayTime = heard;
     _trackedSong = song;
     _trackedScrobbled = false;
   }
@@ -879,7 +883,9 @@ class PlayerProvider extends ChangeNotifier
         ? Duration(seconds: seconds)
         : Duration.zero;
     _concatenatingSource = null;
-    _resetScrobbleTracking(_currentSong!);
+    // The other device judges what was played; this one takes its song as heard up to its position, and
+    // records nothing for the song it leaves.
+    _resetScrobbleTracking(_currentSong!, heard: remote.position, judge: false);
     await _saveQueueStateImmediate();
     await _queueSync.adopted(remote);
     notifyListeners();

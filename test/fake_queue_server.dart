@@ -58,7 +58,7 @@ class FakeQueueServer {
     queue = {
       if (state != null) 'unimouseState': state,
       'entry': [
-        for (final id in ids) {'id': id, 'title': 'T-$id'}
+        for (final id in ids) {'id': id, 'title': 'T-$id', 'duration': 200}
       ],
       'currentIndex': index,
       'position': positionMs,
