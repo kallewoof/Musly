@@ -21,6 +21,7 @@ class PlaybackReporter {
   final RecommendationService? _recommendations;
 
   Song? _song;
+  int _listen = 0;
   bool _started = false;
   bool _playing = false;
   Duration _position = Duration.zero;
@@ -35,9 +36,10 @@ class PlaybackReporter {
 
   void _onChange() {
     final song = _player.currentSong;
-    if (song?.id != _song?.id) {
+    if (song?.id != _song?.id || _player.listenSerial != _listen) {
       _leave();
       _song = song;
+      _listen = _player.listenSerial;
       _started = false;
       _playing = false;
     }

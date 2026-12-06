@@ -195,9 +195,11 @@ class PlayerProvider extends ChangeNotifier
   /// again), and moving past a song that never started playing.
   bool _leavingUnjudged = false;
 
-  void _resetScrobbleTracking(Song song) {
+  /// Starts timing a listen to [song]. The listen it replaces is handed on when the song changes, or when
+  /// the same song plays [again] (repeat one starting it over).
+  void _resetScrobbleTracking(Song song, {bool again = false}) {
     final left = _trackedSong;
-    if (left != null && left.id != song.id) {
+    if (left != null && (again || left.id != song.id)) {
       _scrobbleTrackedListen();
       _lastLeft = (
         id: left.id,
@@ -1618,7 +1620,7 @@ class PlayerProvider extends ChangeNotifier
         // launch or adopted from another device before play loads the track at it.
         if (_audioPlayer.processingState == ProcessingState.idle) return;
 
-        _position = position;
+        takePosition(position);
         _positionController.add(position);
         _checkAndPreloadNextSong(position);
         _checkCrossfade(position);
@@ -2819,6 +2821,38 @@ class PlayerProvider extends ChangeNotifier
     }
     notifyListeners();
     _saveQueueState();
+  }
+
+  int _listenSerial = 0;
+
+  /// Rises each time the current song starts over by itself (repeat one, or repeat all on a one-song queue):
+  /// a new listen to the same song, which the playback reporter judges like a change of song.
+  int get listenSerial => _listenSerial;
+
+  /// Takes a position the audio player reported. With repeat one (or repeat all on a one-song queue) the
+  /// player starts the song over itself, reporting no completion and no change of track, so a position back at the start right after one late
+  /// in the song is taken as that restart: the listen ends, and a new one begins. A seek sets [_position]
+  /// to its target before the player reports it, so seeking back is not taken for one; nor is a jump back
+  /// with little of the song heard (a load that reports 0 before it reaches a restored position).
+  @visibleForTesting
+  void takePosition(Duration position) {
+    final song = _currentSong;
+    final loops = _repeatMode == RepeatMode.one ||
+        (_repeatMode == RepeatMode.all && _queue.length == 1);
+    final length = _duration > Duration.zero
+        ? _duration
+        : Duration(seconds: song?.duration ?? 0);
+    if (loops &&
+        song != null &&
+        length > Duration.zero &&
+        _position >= length * 0.6 &&
+        position < const Duration(seconds: 5) &&
+        _trackedHeard >= length * 0.5) {
+      _resetScrobbleTracking(song, again: true);
+      _listenSerial++;
+      notifyListeners();
+    }
+    _position = position;
   }
 
   double _smartShuffleTaste = SmartShuffle.neutralTaste;

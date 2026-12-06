@@ -28,9 +28,12 @@ class _Player extends PlayerProvider {
   bool playing = false;
   Duration pos = Duration.zero;
   ({String id, Duration heard, bool unjudged})? left;
+  int serial = 0;
 
   @override
   Song? get currentSong => song;
+  @override
+  int get listenSerial => serial;
   @override
   bool get isPlaying => playing;
   @override
@@ -117,6 +120,22 @@ void main() {
     await settled();
 
     expect(server.reports, ['starting a 0', 'stopped a 30', 'starting b 0']);
+  });
+
+  // RD: a song starting over on repeat is still the same song, so the reporter sees no change: the listen that
+  // ended is never judged and the next one never announced, and a song looped for an hour logs nothing; or every
+  // update after the loop is taken for another one.
+  test('judges each loop of a song on repeat as a listen of its own', () async {
+    player.show(song: a, playing: true, seconds: 0);
+    player.show(seconds: 199);
+    player.left = (id: 'a', heard: const Duration(seconds: 200), unjudged: false);
+    player.serial++;
+    player.show(seconds: 0);
+    player.show(seconds: 30);
+    await settled();
+
+    expect(server.reports, ['starting a 0', 'stopped a 200', 'starting a 0']);
+    expect(taste.verdicts, ['finished a 200']);
   });
 
   // RD: a song swapped out while paused counts as skipped, so adopting another device's queue (or restoring one) records a skip the user never made.

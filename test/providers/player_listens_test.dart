@@ -242,6 +242,84 @@ void main() {
     expect(plays(), ['x0', 'x1']);
   });
 
+  /// Plays [song] alone on repeat [mode] and lets it run past half of its 2 s.
+  Future<void> loopingAlone(Song song, RepeatMode mode) async {
+    await run(() => player.playSong(song, playlist: [song], startIndex: 0));
+    player.setRepeatMode(mode);
+    player.debugSetPlaying(true);
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+  }
+
+  // RD: a song looping on repeat one never changes or completes, so its loops are never counted: a workout of
+  // one song on repeat logs no listen at all, or one at most, when the song is finally left.
+  test('each time a song starts over on repeat it is a play and a new listen',
+      () async {
+    final song = Song(id: 'x0', title: 'X0', duration: 2);
+    await loopingAlone(song, RepeatMode.one);
+
+    player.takePosition(const Duration(milliseconds: 1900));
+    player.takePosition(const Duration(milliseconds: 100));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(player.listenSerial, 1);
+    expect(player.lastLeft?.id, 'x0');
+    expect(player.lastLeft?.heard,
+        greaterThanOrEqualTo(const Duration(milliseconds: 1000)));
+    expect(plays(), ['x0']);
+
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    player.takePosition(const Duration(milliseconds: 1900));
+    player.takePosition(const Duration(milliseconds: 100));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(player.listenSerial, 2);
+    expect(plays(), ['x0', 'x0']);
+  });
+
+  // RD: only repeat one is taken to loop, so a single song on repeat all, which the player also starts over
+  // without a change of track, logs nothing.
+  test('a one-song queue on repeat all counts its loops too', () async {
+    await loopingAlone(Song(id: 'x0', title: 'X0', duration: 2), RepeatMode.all);
+
+    player.takePosition(const Duration(milliseconds: 1900));
+    player.takePosition(const Duration(milliseconds: 100));
+
+    expect(player.listenSerial, 1);
+  });
+
+  // RD: any jump back to the start is taken for a loop, so seeking back to hear the beginning again, or a load
+  // that reports 0 before reaching a restored position, counts a play and judges a listen that did not end.
+  test('a seek back, or a jump back with little heard, is not a loop',
+      () async {
+    final song = Song(id: 'x0', title: 'X0', duration: 2);
+    await run(() => player.playSong(song, playlist: [song], startIndex: 0));
+    player.setRepeatMode(RepeatMode.one);
+    player.debugSetPlaying(true);
+    player.takePosition(const Duration(milliseconds: 1900));
+    player.takePosition(const Duration(milliseconds: 100));
+    expect(player.listenSerial, 0, reason: 'nothing heard yet');
+
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    player.takePosition(const Duration(milliseconds: 1900));
+    await run(() => player.seek(Duration.zero));
+    player.takePosition(const Duration(milliseconds: 50));
+
+    expect(player.listenSerial, 0);
+  });
+
+  // RD: the start-over is taken for a loop with the queue's songs moving on (repeat all over several songs),
+  // where the change of track already ends the listen, so each song counts twice.
+  test('a queue of several songs on repeat all does not loop by position',
+      () async {
+    await heardFirstOfTwo();
+    player.setRepeatMode(RepeatMode.all);
+
+    player.takePosition(const Duration(milliseconds: 1900));
+    player.takePosition(const Duration(milliseconds: 100));
+
+    expect(player.listenSerial, 0);
+  });
+
   // RD: the play is sent from every path that leaves the song, so one listen counts as two plays.
   test('a listen is sent as a play once, whichever paths retire it', () async {
     final short = await heardFirstOfTwo();
