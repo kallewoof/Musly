@@ -2437,9 +2437,9 @@ class PlayerProvider extends ChangeNotifier
   Future<void> play({bool adoptRemote = true}) async {
     if (adoptRemote && !_isPlaying) await adoptRemoteQueue();
     // A song restored at launch is timed from when it first plays, so the listen is counted (and the time
-    // the app sat idle before is not).
+    // the app sat idle before is not), as heard up to where it was restored.
     if (_currentSong case final song? when _trackedSong?.id != song.id) {
-      _resetScrobbleTracking(song);
+      _resetScrobbleTracking(song, heard: _position);
     }
     _isManuallyPaused = false;
     _stopRequested = false;

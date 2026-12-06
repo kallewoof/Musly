@@ -400,15 +400,15 @@ void main() {
     Song(id: 'x1', title: 'X1', duration: 2),
   ];
 
-  /// Musly started again with [short] saved as its queue, on x0, then left idle for longer than x0's
-  /// scrobble point (1 s).
-  Future<void> launchRestoredThenIdle() async {
+  /// Musly started again with [short] saved as its queue, on x0 at [positionMs], then left idle for longer
+  /// than x0's scrobble point (1 s).
+  Future<void> launchRestoredThenIdle({int positionMs = 0}) async {
     player.dispose();
     SharedPreferences.setMockInitialValues({
       'persistent_queue': jsonEncode([for (final s in short) s.toJson()]),
       'persistent_queue_index': 0,
       'persistent_queue_song_id': 'x0',
-      'persistent_queue_position_ms': 0,
+      'persistent_queue_position_ms': positionMs,
     });
     player = PlayerProvider(
         service,
@@ -433,6 +433,21 @@ void main() {
     await run(() => player.playSong(short[1], playlist: short, startIndex: 1));
     await Future<void>.delayed(const Duration(milliseconds: 200));
 
+    expect(plays(), ['x0']);
+  });
+
+  // RD: a song restored near its end is timed from 0, so finishing it after a restart counts as a skip, and the
+  // listening before the restart counts nowhere.
+  test('a restored song counts as heard up to where it was restored',
+      () async {
+    await launchRestoredThenIdle(positionMs: 1900);
+
+    await run(() => player.play(adoptRemote: false));
+    await run(() => player.playSong(short[1], playlist: short, startIndex: 1));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(player.lastLeft?.heard,
+        greaterThanOrEqualTo(const Duration(milliseconds: 1900)));
     expect(plays(), ['x0']);
   });
 
