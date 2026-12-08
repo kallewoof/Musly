@@ -4514,5 +4514,13 @@
   "likeHereFailed": "Could not save the like here. Try again in a moment.",
   "@likeHereFailed": {
     "description": "Shown when liking a song in the current context fails"
+  },
+  "smartMixKids": "Smart Shuffle: Kids",
+  "@smartMixKids": {
+    "description": "Long-press menu of the shuffle button: Smart Shuffle drawing only from songs scored as upbeat and not dark, for children"
+  },
+  "smartMixKidsUnavailable": "Needs song scores from the server",
+  "@smartMixKidsUnavailable": {
+    "description": "Under the kids mix entry when the server has no song scores, so the mix cannot be offered"
   }
 }

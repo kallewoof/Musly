@@ -23,6 +23,10 @@ class FakeQueueServer {
   /// server without the extension.
   List<({String id, DateTime at})>? recentlyHeard;
 
+  /// What unimouseGetSongScores answers (our navidrome build), by song id: extremeMetal, burst, happy, valence.
+  /// Null for a server without the extension.
+  Map<String, Map<String, double>>? songScores;
+
   /// Delays the queue lookup, to let a test act while a device waits for the server.
   Duration getDelay = Duration.zero;
 
@@ -128,7 +132,18 @@ class FakeQueueServer {
             'name': 'unimouseRecentlyHeard',
             'versions': [1]
           },
+        if (songScores != null)
+          {
+            'name': 'unimouseSongScores',
+            'versions': [1]
+          },
       ];
+    } else if (req.uri.path.endsWith('/unimouseGetSongScores')) {
+      response['songScores'] = {
+        'score': [
+          for (final e in songScores!.entries) {'id': e.key, ...e.value}
+        ]
+      };
     } else if (req.uri.path.endsWith('/setTagOverlay')) {
       response['tagOverlay'] = {'id': params['id']!.single};
     } else if (req.uri.path.endsWith('/getSong') && song != null) {

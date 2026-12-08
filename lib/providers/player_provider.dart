@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/models.dart';
+import '../services/song_scores.dart';
 import '../services/subsonic_service.dart';
 import '../services/offline_service.dart';
 import '../services/windows_system_service.dart';
@@ -45,6 +46,9 @@ enum RepeatMode { off, all, one }
 
 /// What keeps a queue going when it runs low.
 enum QueueRefill { none, radio, smartShuffle }
+
+/// Which songs Smart Shuffle draws from: the whole library, or the songs scored as fit for the kids.
+enum SmartMix { all, kids }
 
 /// The shuffle button's states, in the order it steps through them.
 enum ShuffleState { off, shuffle, smart }
@@ -225,6 +229,7 @@ class PlayerProvider extends ChangeNotifier
   static const String _keyQueueSongId = 'persistent_queue_song_id';
   static const String _keyQueuePosition = 'persistent_queue_position_ms';
   static const String _keyQueueRefill = 'persistent_queue_refill';
+  static const String _keyQueueMix = 'persistent_queue_mix';
   static const String _keyQueueReasons = 'persistent_queue_reasons';
 
   late final PlayQueueSync _queueSync = PlayQueueSync(_subsonicService);
@@ -537,6 +542,7 @@ class PlayerProvider extends ChangeNotifier
       await _prefs!.setString(_keyQueueSongId, _currentSong?.id ?? '');
       await _prefs!.setInt(_keyQueuePosition, _position.inMilliseconds);
       await _prefs!.setString(_keyQueueRefill, _refill.name);
+      await _prefs!.setString(_keyQueueMix, _smartMix.name);
       await _prefs!.setString(_keyQueueReasons, jsonEncode(_reasonsJson()));
       debugPrint(
           'Queue state saved: index $_currentIndex, position $_position');
@@ -586,6 +592,7 @@ class PlayerProvider extends ChangeNotifier
       _currentSong = restoredSongs[targetIndex];
       _position = Duration(milliseconds: savedPositionMs);
       _refill = _refillNamed(_prefs!.getString(_keyQueueRefill));
+      _smartMix = _mixNamed(_prefs!.getString(_keyQueueMix));
       final reasons = _prefs!.getString(_keyQueueReasons);
       _pickReasons = reasons == null
           ? {}
@@ -767,6 +774,7 @@ class PlayerProvider extends ChangeNotifier
       'shuffle': _shuffleEnabled,
       'repeat': _repeatMode.name,
       'refill': _refill.name,
+      'mix': _smartMix.name,
       'reasons': _reasonsJson(budget: _syncedReasonsBytes),
     });
   }
@@ -863,6 +871,7 @@ class PlayerProvider extends ChangeNotifier
     // refill or reasons, and leaves this device's shuffle and repeat settings as they were.
     final state = remote.state;
     _refill = _refillNamed(state?['refill'] as String?);
+    _smartMix = _mixNamed(state?['mix'] as String?);
     _pickReasons =
         _reasonsFrom(state?['reasons'] as Map<String, dynamic>? ?? const {});
     if (state?['shuffle'] case final bool shuffle) {
@@ -971,6 +980,21 @@ class PlayerProvider extends ChangeNotifier
       _updateAllServices();
       _updateAndroidAuto();
     }
+  }
+
+  SongScores? _songScores;
+
+  /// The song scores the car and the kids' mix are filtered by.
+  void setSongScores(SongScores scores) => _songScores = scores;
+
+  List<String> _contexts = const [];
+
+  /// The user's contexts on now (LikeHere reads them from the server). The car starting re-picks a running
+  /// Smart Shuffle's upcoming songs, so none of those picked before it plays while driving.
+  void setActiveContexts(List<String> contexts) {
+    final carStarts = contexts.contains('car') && !_contexts.contains('car');
+    _contexts = List.of(contexts);
+    if (carStarts && isSmartShuffle) unawaited(smartShuffle());
   }
 
   void setLibraryProvider(LibraryProvider libraryProvider) {
@@ -2900,9 +2924,34 @@ class PlayerProvider extends ChangeNotifier
     }
   }
 
+  SmartMix _smartMix = SmartMix.all;
+  SmartMix get smartMix => _smartMix;
+
+  static SmartMix _mixNamed(String? name) =>
+      SmartMix.values.asNameMap()[name] ?? SmartMix.all;
+
+  /// Whether the kids' mix can be offered: it needs the server's song scores.
+  bool get kidsMixAvailable => _songScores?.available ?? false;
+
+  /// Whether Smart Shuffle may pick [song] now. A filter that applies (the kids' mix, the car) lets through
+  /// only songs whose scores pass it: a song without scores is never taken for safe.
+  bool _mayPick(Song song) {
+    final kids = _smartMix == SmartMix.kids;
+    final car = _contexts.contains('car');
+    if (!kids && !car) return true;
+    final score = _songScores?[song.id];
+    if (score == null) return false;
+    return (!kids || score.forKids) && (!car || score.carSafe);
+  }
+
   /// Starts Smart Shuffle: a queue picked from the library by what the user finishes and skips, mixed with
   /// songs not heard yet, and topped up as it runs low. A song already playing goes on, with the picks after it.
-  Future<void> smartShuffle() async {
+  /// [mix] chooses the songs it draws from; without it the current mix goes on.
+  Future<void> smartShuffle({SmartMix? mix}) async {
+    if (mix != null) _smartMix = mix;
+    await _songScores
+        ?.refresh()
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
     await _fetchHeardElsewhere();
     final current = _isPlayingRadio ? null : _currentSong;
     final reasons = <String, PickReason>{};
@@ -2978,8 +3027,12 @@ class PlayerProvider extends ChangeNotifier
     final heard =
         rec?.recentlyHeard(elsewhere: _heardElsewhere) ?? const <String>[];
     var picked = <String, PickReason>{};
+    final candidates = [
+      for (final s in _libraryProvider?.cachedAllSongs ?? const <Song>[])
+        if (_mayPick(s)) s
+    ];
     List<Song> pick(int keepOut) => _smartShuffle.pick(
-          _libraryProvider?.cachedAllSongs ?? const [],
+          candidates,
           count,
           exclude: {
             if (!startingQueue) ..._queue.map((s) => s.id),
@@ -3113,7 +3166,7 @@ class PlayerProvider extends ChangeNotifier
         toggleShuffle(forceValue: true);
       case ShuffleState.shuffle:
         toggleShuffle(forceValue: false);
-        await smartShuffle();
+        await smartShuffle(mix: SmartMix.all);
       case ShuffleState.smart:
         if (_shuffleEnabled) toggleShuffle(forceValue: false);
         stopSmartShuffle();

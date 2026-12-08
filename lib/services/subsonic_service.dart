@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import '../models/song_score.dart';
 import '../models/models.dart';
 import 'client_identity.dart';
 import 'jellyfin_service.dart';
@@ -653,6 +654,21 @@ class SubsonicService {
     List<String> names(Object? v) =>
         [for (final n in (v as List<dynamic>? ?? const [])) n.toString()];
     return (active: names(now['active']), liked: names(now['liked']));
+  }
+
+  /// How the server's songs sound, by song id; null from a server without the unimouseSongScores extension.
+  Future<Map<String, SongScore>?> getSongScores() async {
+    if (!(await openSubsonicExtensions()).contains('unimouseSongScores')) {
+      return null;
+    }
+    final response = await _request('unimouseGetSongScores');
+    final list = (response['songScores'] as Map<String, dynamic>?)?['score']
+            as List<dynamic>? ??
+        const [];
+    return {
+      for (final e in list.cast<Map<String, dynamic>>())
+        e['id'] as String: SongScore.fromJson(e)
+    };
   }
 
   Future<RemotePlayQueue?> getPlayQueue() async {

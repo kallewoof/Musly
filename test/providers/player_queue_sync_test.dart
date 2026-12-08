@@ -159,6 +159,7 @@ void main() {
     final state = await pushedState();
 
     expect((state?['refill'], state?['shuffle']), ('smartShuffle', true));
+    expect(state?['mix'], 'all');
     expect(state?['reasons'], isA<Map<String, dynamic>>());
   });
 
@@ -243,18 +244,21 @@ void main() {
   });
 
   // RD: adoption drops the other device's state, so the queue taken over from the phone's Smart Shuffle plays out
-  // and stops here, without its "why", and with this device's shuffle setting.
+  // and stops here, without its "why", and with this device's shuffle setting; or the kids' mix taken over tops
+  // itself up from the whole library.
   test('adopting a queue plays it as the other device did', () async {
     player = await playerWith({});
     server.saveFromOtherDevice('Musly-ios-other', ['a', 'b', 'c'], 1, 0,
         state: jsonEncode({
           'shuffle': true,
           'refill': 'smartShuffle',
+          'mix': 'kids',
           'reasons': {'b': const TopHitPick(7).toJson()},
         }));
 
     expect(await player.adoptRemoteQueue(), isTrue);
 
+    expect(player.smartMix, SmartMix.kids);
     expect(player.shuffleState, ShuffleState.smart);
     expect(player.shuffleEnabled, isTrue);
     expect((player.currentPickReason as TopHitPick).plays, 7);

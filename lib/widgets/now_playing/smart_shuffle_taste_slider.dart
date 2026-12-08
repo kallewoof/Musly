@@ -37,6 +37,17 @@ class _SmartShuffleTasteSliderState extends State<SmartShuffleTasteSlider> {
     final row = Row(
       key: const ValueKey('smart-shuffle-taste'),
       children: [
+        if (player.smartMix == SmartMix.kids)
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Tooltip(
+              message: l10n.smartMixKids,
+              child: Icon(Icons.child_care_rounded,
+                  key: const ValueKey('smart-mix-kids-marker'),
+                  size: widget.compact ? 12 : 14,
+                  color: widget.color),
+            ),
+          ),
         end(l10n.smartShuffleTasteNew),
         Expanded(
           flex: 2,

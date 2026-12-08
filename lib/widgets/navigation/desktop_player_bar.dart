@@ -15,6 +15,7 @@ import 'package:musly/screens/player/now_playing_screen.dart';
 import 'package:musly/services/tv_detection_service.dart';
 import 'package:musly/widgets/modals/song_options_modal.dart';
 import 'tv_remote_scope.dart';
+import '../now_playing/smart_mix_menu.dart';
 
 class DesktopPlayerBar extends StatefulWidget {
   final GlobalKey<NavigatorState>? navigatorKey;
@@ -506,6 +507,7 @@ class _PlayerControls extends StatelessWidget {
             TvFocusableCard(
               key: const ValueKey('shuffle-button'),
               onTap: provider.cycleShuffle,
+              onLongPress: () => showSmartMixMenu(context),
               borderRadius: BorderRadius.circular(20),
               padding: const EdgeInsets.all(8),
               child: Icon(

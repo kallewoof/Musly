@@ -13,6 +13,9 @@ class PlaybackControls extends StatelessWidget {
   /// Smart Shuffle is on: the shuffle button shows its icon, active.
   final bool isSmartShuffle;
   final VoidCallback onShuffleToggle;
+
+  /// Long-pressing the shuffle button: the choice of Smart Shuffle mix.
+  final VoidCallback? onShuffleLongPress;
   final RepeatMode? repeatMode;
   final bool? isRepeatEnabled;
   final VoidCallback onRepeatToggle;
@@ -27,6 +30,7 @@ class PlaybackControls extends StatelessWidget {
     required this.isShuffleEnabled,
     this.isSmartShuffle = false,
     required this.onShuffleToggle,
+    this.onShuffleLongPress,
     this.repeatMode,
     this.isRepeatEnabled,
     required this.onRepeatToggle,
@@ -77,6 +81,7 @@ class PlaybackControls extends StatelessWidget {
           isActive: isShuffleEnabled || isSmartShuffle,
           activeColor: effectiveActiveColor,
           onTap: onShuffleToggle,
+          onLongPress: onShuffleLongPress,
         ),
         _MainControlButton(
           icon: isApple
@@ -231,6 +236,7 @@ class _SecondaryControlButton extends StatelessWidget {
   final bool isActive;
   final Color activeColor;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const _SecondaryControlButton({
     super.key,
@@ -238,6 +244,7 @@ class _SecondaryControlButton extends StatelessWidget {
     required this.isActive,
     required this.activeColor,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -292,6 +299,7 @@ class _SecondaryControlButton extends StatelessWidget {
           ],
         ),
       ),
+      onLongPress: onLongPress,
       onPressed: () {
         HapticFeedback.lightImpact();
         onTap();
