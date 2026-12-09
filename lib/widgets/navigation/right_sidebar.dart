@@ -397,15 +397,20 @@ class _DesktopGenerateMoreSongsButton extends StatelessWidget {
                           size: 16,
                         ),
                       ),
-                    Text(
-                      isLoading
-                          ? (l10n?.generatingSimilarSongs ??
-                              'Finding similar songs…')
-                          : (l10n?.generateMoreSongs ?? 'Generate more songs'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        isLoading
+                            ? (l10n?.generatingSimilarSongs ??
+                                'Finding similar songs…')
+                            : (l10n?.generateMoreSongs ??
+                                'Generate more songs'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
