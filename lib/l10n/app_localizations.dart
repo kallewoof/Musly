@@ -103,16 +103,19 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -6072,6 +6075,564 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rainbow Spectrum'**
   String get visualizerColorRainbow;
+
+  /// Score part: how much the user plays this artist
+  ///
+  /// In en, this message translates to:
+  /// **'artist you play'**
+  String get pickReasonArtist;
+
+  /// Score part: how much the user plays this genre
+  ///
+  /// In en, this message translates to:
+  /// **'genre you play'**
+  String get pickReasonGenre;
+
+  /// Score part: how much the user plays this album
+  ///
+  /// In en, this message translates to:
+  /// **'album you play'**
+  String get pickReasonAlbum;
+
+  /// Score part: the user's ratings of this artist
+  ///
+  /// In en, this message translates to:
+  /// **'artist you rate highly'**
+  String get pickReasonArtistRating;
+
+  /// Score part: the user's ratings of this genre
+  ///
+  /// In en, this message translates to:
+  /// **'genre you rate highly'**
+  String get pickReasonGenreRating;
+
+  /// Score part: share of plays heard to the end
+  ///
+  /// In en, this message translates to:
+  /// **'finish rate {percent}%'**
+  String pickReasonCompletion(int percent);
+
+  /// Score part: play count
+  ///
+  /// In en, this message translates to:
+  /// **'played {count}×'**
+  String pickReasonPlays(int count);
+
+  /// Score part: bonus for a song never played
+  ///
+  /// In en, this message translates to:
+  /// **'not heard yet'**
+  String get pickReasonUnheard;
+
+  /// Score part: the song is played at this time of day
+  ///
+  /// In en, this message translates to:
+  /// **'you play it at this hour'**
+  String get pickReasonHourOfDay;
+
+  /// Score part: the rating this device recorded
+  ///
+  /// In en, this message translates to:
+  /// **'your rating {stars}/5'**
+  String pickReasonProfileRating(int stars);
+
+  /// Score part: the song's rating on the server
+  ///
+  /// In en, this message translates to:
+  /// **'song rating {stars}/5'**
+  String pickReasonSongRating(int stars);
+
+  /// Score part: the song is a favourite
+  ///
+  /// In en, this message translates to:
+  /// **'favourite'**
+  String get pickReasonStarred;
+
+  /// Score part: penalty for skips
+  ///
+  /// In en, this message translates to:
+  /// **'skipped {count}×'**
+  String pickReasonSkips(int count);
+
+  /// Score part: penalty for a song played recently
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{the last song played} other{played {count} songs ago}}'**
+  String pickReasonRecentlyPlayed(int count);
+
+  /// Score part: the genre the user plays at this hour
+  ///
+  /// In en, this message translates to:
+  /// **'genre for this hour'**
+  String get pickReasonGenreAtThisHour;
+
+  /// Score part: the random amount that keeps mixes from repeating
+  ///
+  /// In en, this message translates to:
+  /// **'random variety'**
+  String get pickReasonRandom;
+
+  /// Label of the total a mix was ranked by
+  ///
+  /// In en, this message translates to:
+  /// **'ranked by'**
+  String get pickReasonTotal;
+
+  /// The parts add up beyond the 0 to 1 range the score is kept in
+  ///
+  /// In en, this message translates to:
+  /// **'score capped at {value}'**
+  String pickReasonCapped(String value);
+
+  /// Why a song is in Your Top Hits
+  ///
+  /// In en, this message translates to:
+  /// **'one of your most played: {count} plays on this device'**
+  String pickReasonTopHit(int count);
+
+  /// Why a song is in Listen Again
+  ///
+  /// In en, this message translates to:
+  /// **'you played it recently'**
+  String get pickReasonListenAgain;
+
+  /// Smart Shuffle evidence: plays counted on the server
+  ///
+  /// In en, this message translates to:
+  /// **'played {plays}× (all devices)'**
+  String pickReasonShufflePlays(int plays);
+
+  /// Smart Shuffle evidence: completions and skips
+  ///
+  /// In en, this message translates to:
+  /// **'finished {completes}×, skipped {skips}×'**
+  String pickReasonShuffleListens(int completes, int skips);
+
+  /// Smart Shuffle evidence: a star
+  ///
+  /// In en, this message translates to:
+  /// **'favourite: counts as {count} finishes'**
+  String pickReasonShuffleStar(int count);
+
+  /// Smart Shuffle evidence: the artist's record
+  ///
+  /// In en, this message translates to:
+  /// **'artist\'s other songs: {percent}% good, worth {count} listens'**
+  String pickReasonShuffleArtist(int percent, int count);
+
+  /// Smart Shuffle evidence: a song without an artist
+  ///
+  /// In en, this message translates to:
+  /// **'no artist: starts from 50%'**
+  String get pickReasonShuffleNoArtist;
+
+  /// Smart Shuffle: the value drawn for the song and the average draw
+  ///
+  /// In en, this message translates to:
+  /// **'drew {draw} (typical {typical}); the highest draws play'**
+  String pickReasonShuffleDraw(String draw, String typical);
+
+  /// Radio: from the server's similar songs
+  ///
+  /// In en, this message translates to:
+  /// **'similar to “{title}”, by the server'**
+  String pickReasonRadioSimilar(String title);
+
+  /// Radio fallback: random songs of the seed's genre
+  ///
+  /// In en, this message translates to:
+  /// **'random from the genre of “{title}”'**
+  String pickReasonRadioGenre(String title);
+
+  /// Radio fallback: the artist's top songs
+  ///
+  /// In en, this message translates to:
+  /// **'top songs of the artist of “{title}”'**
+  String pickReasonRadioArtistTop(String title);
+
+  /// Radio fallback: a search for the artist
+  ///
+  /// In en, this message translates to:
+  /// **'found by searching for the artist of “{title}”'**
+  String pickReasonRadioArtistSearch(String title);
+
+  /// Radio fallback: random songs
+  ///
+  /// In en, this message translates to:
+  /// **'random: nothing similar to “{title}” was found'**
+  String pickReasonRadioRandom(String title);
+
+  /// Menu entry and sheet title for editing a song's tags
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get editTags;
+
+  /// Song title field in the tag editor
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get editTagsTitle;
+
+  /// Artist credit field in the tag editor
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get editTagsArtist;
+
+  /// Hint for the artist credit field: how to credit featured voices and voice banks
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Producer feat. Voice Append (Dark)'**
+  String get editTagsArtistHint;
+
+  /// Composer field in the tag editor
+  ///
+  /// In en, this message translates to:
+  /// **'Composer'**
+  String get editTagsComposer;
+
+  /// Album field in the tag editor
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get editTagsAlbum;
+
+  /// Shown in the tag editor when the song already has edits
+  ///
+  /// In en, this message translates to:
+  /// **'This song has edits. They are kept on the server and written to the file later.'**
+  String get editTagsEditedNote;
+
+  /// Button dropping all edits of the song
+  ///
+  /// In en, this message translates to:
+  /// **'Revert to the file\'s tags'**
+  String get editTagsRevert;
+
+  /// Confirmation after an edit shows in the library
+  ///
+  /// In en, this message translates to:
+  /// **'Tags saved'**
+  String get editTagsSaved;
+
+  /// Confirmation when the server has not re-read the song yet
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The song shows the edit once the server has re-read it.'**
+  String get editTagsPending;
+
+  /// Confirmation after reverting a song's edits
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the file\'s tags'**
+  String get editTagsReverted;
+
+  /// Error when saving or reverting tags fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the tags: {error}'**
+  String editTagsFailed(String error);
+
+  /// Error when the tag editor cannot load the song
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the tags: {error}'**
+  String editTagsLoadFailed(String error);
+
+  /// Smart Shuffle slider, left end: play the songs heard least
+  ///
+  /// In en, this message translates to:
+  /// **'New to me'**
+  String get smartShuffleTasteNew;
+
+  /// Smart Shuffle slider, right end: play the songs liked most
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get smartShuffleTasteFavourites;
+
+  /// Accessibility label of the Smart Shuffle slider
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Shuffle: new to me or favourites'**
+  String get smartShuffleTasteLabel;
+
+  /// Smart Shuffle: the rank the slider (toward new songs) gave the song
+  ///
+  /// In en, this message translates to:
+  /// **'ranked {rank}: the slider favours songs heard least'**
+  String pickReasonShuffleTowardNew(String rank);
+
+  /// Smart Shuffle: the rank the slider (toward favourites) gave the song
+  ///
+  /// In en, this message translates to:
+  /// **'ranked {rank}: the slider favours songs liked most'**
+  String pickReasonShuffleTowardFavourites(String rank);
+
+  /// Song menu entry opening the song info sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Song info'**
+  String get songInfo;
+
+  /// Song info: the server's counts for the user
+  ///
+  /// In en, this message translates to:
+  /// **'Your listening (all devices)'**
+  String get songInfoListening;
+
+  /// Song info: play count
+  ///
+  /// In en, this message translates to:
+  /// **'Plays'**
+  String get songInfoPlays;
+
+  /// Song info: when it was last played
+  ///
+  /// In en, this message translates to:
+  /// **'Last played'**
+  String get songInfoLastPlayed;
+
+  /// Song info: a date that has not happened
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get songInfoNever;
+
+  /// Song info: listens heard to 90% of the song or into its last 30 seconds
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get songInfoFinished;
+
+  /// Song info: listens stopped early
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get songInfoSkipped;
+
+  /// Song info: starred or not
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get songInfoFavourite;
+
+  /// Song info: yes
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get songInfoYes;
+
+  /// Song info: no
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get songInfoNo;
+
+  /// Song info: the user's rating
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get songInfoRating;
+
+  /// Song info: not rated
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get songInfoNoRating;
+
+  /// Song info: when it was added to the library
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get songInfoAdded;
+
+  /// Song info: what this device recorded
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get songInfoThisDevice;
+
+  /// Song info: when this device last played or skipped it
+  ///
+  /// In en, this message translates to:
+  /// **'Last heard here'**
+  String get songInfoLastHeardHere;
+
+  /// Song info: not heard here within the week this device keeps
+  ///
+  /// In en, this message translates to:
+  /// **'not in the last week'**
+  String get songInfoNotThisWeek;
+
+  /// Song info: why an algorithm picked it
+  ///
+  /// In en, this message translates to:
+  /// **'Why it is queued'**
+  String get songInfoWhy;
+
+  /// Song info: the audio file
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get songInfoFile;
+
+  /// Song info: file format and bitrate
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get songInfoFormat;
+
+  /// Song info: duration
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get songInfoLength;
+
+  /// Song info: file size
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get songInfoSize;
+
+  /// Song info: release year
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get songInfoYear;
+
+  /// Song info: genre
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get songInfoGenre;
+
+  /// Song info: the fresh counts could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server; the counts shown may be out of date.'**
+  String get songInfoOffline;
+
+  /// Title of the screen that plots every song by when it was last played and how much Smart Shuffle believes the user likes it
+  ///
+  /// In en, this message translates to:
+  /// **'Taste map'**
+  String get tasteMap;
+
+  /// Taste map: how to read the chart
+  ///
+  /// In en, this message translates to:
+  /// **'Each block is a song. Higher: liked more, lower: liked less. Left to right: last played longest ago to now.'**
+  String get tasteMapHint;
+
+  /// Taste map: the lane of songs never played
+  ///
+  /// In en, this message translates to:
+  /// **'Never played'**
+  String get tasteMapNeverPlayed;
+
+  /// Taste map: the top of the liking axis
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get tasteMapLike;
+
+  /// Taste map: the bottom of the liking axis
+  ///
+  /// In en, this message translates to:
+  /// **'Dislike'**
+  String get tasteMapDislike;
+
+  /// Taste map: the middle of the liking axis
+  ///
+  /// In en, this message translates to:
+  /// **'Neutral'**
+  String get tasteMapNeutral;
+
+  /// Taste map: the right end of the time axis
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get tasteMapNow;
+
+  /// Taste map: label of the legend for the colour, which shows the play count
+  ///
+  /// In en, this message translates to:
+  /// **'Plays'**
+  String get tasteMapPlaysLegend;
+
+  /// Taste map: shown below the chart until a song is selected
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a block to see its song.'**
+  String get tasteMapTapHint;
+
+  /// Taste map: how much Smart Shuffle believes the user likes the song; 50% is neutral
+  ///
+  /// In en, this message translates to:
+  /// **'Liking {percent}%'**
+  String tasteMapLiking(int percent);
+
+  /// Taste map: switch to the list of songs ordered by liking
+  ///
+  /// In en, this message translates to:
+  /// **'Show as list'**
+  String get tasteMapShowList;
+
+  /// Taste map: switch back to the chart
+  ///
+  /// In en, this message translates to:
+  /// **'Show as chart'**
+  String get tasteMapShowChart;
+
+  /// Taste map: shown when the library is empty
+  ///
+  /// In en, this message translates to:
+  /// **'The library has no songs yet.'**
+  String get tasteMapEmpty;
+
+  /// Taste map: a band of the never-played lane was tapped
+  ///
+  /// In en, this message translates to:
+  /// **'{count} never-played songs at liking {from}-{to}%'**
+  String tasteMapBand(int count, int from, int to);
+
+  /// Song info: the file's comment tag, such as where the song came from
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get songInfoComment;
+
+  /// Tooltip of the button that likes the playing song in the user's current context (a workout, home), as well as starring it
+  ///
+  /// In en, this message translates to:
+  /// **'Like here ({where})'**
+  String likeHere(String where);
+
+  /// Tooltip of the like-here button once the playing song is liked in the current context
+  ///
+  /// In en, this message translates to:
+  /// **'Liked here ({where}); tap to take back'**
+  String likedHere(String where);
+
+  /// Shown when liking a song in the current context fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the like here. Try again in a moment.'**
+  String get likeHereFailed;
+
+  /// Long-press menu of the shuffle button: Smart Shuffle drawing only from songs scored as upbeat and not dark, for children
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Shuffle: Kids'**
+  String get smartMixKids;
+
+  /// Under the kids mix entry when the server has no song scores, so the mix cannot be offered
+  ///
+  /// In en, this message translates to:
+  /// **'Needs song scores from the server'**
+  String get smartMixKidsUnavailable;
 }
 
 class _AppLocalizationsDelegate

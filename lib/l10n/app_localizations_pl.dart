@@ -3287,4 +3287,346 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get visualizerColorRainbow => 'Rainbow Spectrum';
+
+  @override
+  String get pickReasonArtist => 'artist you play';
+
+  @override
+  String get pickReasonGenre => 'genre you play';
+
+  @override
+  String get pickReasonAlbum => 'album you play';
+
+  @override
+  String get pickReasonArtistRating => 'artist you rate highly';
+
+  @override
+  String get pickReasonGenreRating => 'genre you rate highly';
+
+  @override
+  String pickReasonCompletion(int percent) {
+    return 'finish rate $percent%';
+  }
+
+  @override
+  String pickReasonPlays(int count) {
+    return 'played $count×';
+  }
+
+  @override
+  String get pickReasonUnheard => 'not heard yet';
+
+  @override
+  String get pickReasonHourOfDay => 'you play it at this hour';
+
+  @override
+  String pickReasonProfileRating(int stars) {
+    return 'your rating $stars/5';
+  }
+
+  @override
+  String pickReasonSongRating(int stars) {
+    return 'song rating $stars/5';
+  }
+
+  @override
+  String get pickReasonStarred => 'favourite';
+
+  @override
+  String pickReasonSkips(int count) {
+    return 'skipped $count×';
+  }
+
+  @override
+  String pickReasonRecentlyPlayed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'played $count songs ago',
+      one: 'the last song played',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pickReasonGenreAtThisHour => 'genre for this hour';
+
+  @override
+  String get pickReasonRandom => 'random variety';
+
+  @override
+  String get pickReasonTotal => 'ranked by';
+
+  @override
+  String pickReasonCapped(String value) {
+    return 'score capped at $value';
+  }
+
+  @override
+  String pickReasonTopHit(int count) {
+    return 'one of your most played: $count plays on this device';
+  }
+
+  @override
+  String get pickReasonListenAgain => 'you played it recently';
+
+  @override
+  String pickReasonShufflePlays(int plays) {
+    return 'played $plays× (all devices)';
+  }
+
+  @override
+  String pickReasonShuffleListens(int completes, int skips) {
+    return 'finished $completes×, skipped $skips×';
+  }
+
+  @override
+  String pickReasonShuffleStar(int count) {
+    return 'favourite: counts as $count finishes';
+  }
+
+  @override
+  String pickReasonShuffleArtist(int percent, int count) {
+    return 'artist\'s other songs: $percent% good, worth $count listens';
+  }
+
+  @override
+  String get pickReasonShuffleNoArtist => 'no artist: starts from 50%';
+
+  @override
+  String pickReasonShuffleDraw(String draw, String typical) {
+    return 'drew $draw (typical $typical); the highest draws play';
+  }
+
+  @override
+  String pickReasonRadioSimilar(String title) {
+    return 'similar to “$title”, by the server';
+  }
+
+  @override
+  String pickReasonRadioGenre(String title) {
+    return 'random from the genre of “$title”';
+  }
+
+  @override
+  String pickReasonRadioArtistTop(String title) {
+    return 'top songs of the artist of “$title”';
+  }
+
+  @override
+  String pickReasonRadioArtistSearch(String title) {
+    return 'found by searching for the artist of “$title”';
+  }
+
+  @override
+  String pickReasonRadioRandom(String title) {
+    return 'random: nothing similar to “$title” was found';
+  }
+
+  @override
+  String get editTags => 'Edit tags';
+
+  @override
+  String get editTagsTitle => 'Title';
+
+  @override
+  String get editTagsArtist => 'Artist';
+
+  @override
+  String get editTagsArtistHint => 'e.g. Producer feat. Voice Append (Dark)';
+
+  @override
+  String get editTagsComposer => 'Composer';
+
+  @override
+  String get editTagsAlbum => 'Album';
+
+  @override
+  String get editTagsEditedNote =>
+      'This song has edits. They are kept on the server and written to the file later.';
+
+  @override
+  String get editTagsRevert => 'Revert to the file\'s tags';
+
+  @override
+  String get editTagsSaved => 'Tags saved';
+
+  @override
+  String get editTagsPending =>
+      'Saved. The song shows the edit once the server has re-read it.';
+
+  @override
+  String get editTagsReverted => 'Back to the file\'s tags';
+
+  @override
+  String editTagsFailed(String error) {
+    return 'Could not save the tags: $error';
+  }
+
+  @override
+  String editTagsLoadFailed(String error) {
+    return 'Could not load the tags: $error';
+  }
+
+  @override
+  String get smartShuffleTasteNew => 'New to me';
+
+  @override
+  String get smartShuffleTasteFavourites => 'Favourites';
+
+  @override
+  String get smartShuffleTasteLabel => 'Smart Shuffle: new to me or favourites';
+
+  @override
+  String pickReasonShuffleTowardNew(String rank) {
+    return 'ranked $rank: the slider favours songs heard least';
+  }
+
+  @override
+  String pickReasonShuffleTowardFavourites(String rank) {
+    return 'ranked $rank: the slider favours songs liked most';
+  }
+
+  @override
+  String get songInfo => 'Song info';
+
+  @override
+  String get songInfoListening => 'Your listening (all devices)';
+
+  @override
+  String get songInfoPlays => 'Plays';
+
+  @override
+  String get songInfoLastPlayed => 'Last played';
+
+  @override
+  String get songInfoNever => 'never';
+
+  @override
+  String get songInfoFinished => 'Finished';
+
+  @override
+  String get songInfoSkipped => 'Skipped';
+
+  @override
+  String get songInfoFavourite => 'Favourite';
+
+  @override
+  String get songInfoYes => 'yes';
+
+  @override
+  String get songInfoNo => 'no';
+
+  @override
+  String get songInfoRating => 'Rating';
+
+  @override
+  String get songInfoNoRating => 'none';
+
+  @override
+  String get songInfoAdded => 'Added';
+
+  @override
+  String get songInfoThisDevice => 'On this device';
+
+  @override
+  String get songInfoLastHeardHere => 'Last heard here';
+
+  @override
+  String get songInfoNotThisWeek => 'not in the last week';
+
+  @override
+  String get songInfoWhy => 'Why it is queued';
+
+  @override
+  String get songInfoFile => 'File';
+
+  @override
+  String get songInfoFormat => 'Format';
+
+  @override
+  String get songInfoLength => 'Length';
+
+  @override
+  String get songInfoSize => 'Size';
+
+  @override
+  String get songInfoYear => 'Year';
+
+  @override
+  String get songInfoGenre => 'Genre';
+
+  @override
+  String get songInfoOffline =>
+      'Couldn\'t reach the server; the counts shown may be out of date.';
+
+  @override
+  String get tasteMap => 'Taste map';
+
+  @override
+  String get tasteMapHint =>
+      'Each block is a song. Higher: liked more, lower: liked less. Left to right: last played longest ago to now.';
+
+  @override
+  String get tasteMapNeverPlayed => 'Never played';
+
+  @override
+  String get tasteMapLike => 'Like';
+
+  @override
+  String get tasteMapDislike => 'Dislike';
+
+  @override
+  String get tasteMapNeutral => 'Neutral';
+
+  @override
+  String get tasteMapNow => 'Now';
+
+  @override
+  String get tasteMapPlaysLegend => 'Plays';
+
+  @override
+  String get tasteMapTapHint => 'Tap a block to see its song.';
+
+  @override
+  String tasteMapLiking(int percent) {
+    return 'Liking $percent%';
+  }
+
+  @override
+  String get tasteMapShowList => 'Show as list';
+
+  @override
+  String get tasteMapShowChart => 'Show as chart';
+
+  @override
+  String get tasteMapEmpty => 'The library has no songs yet.';
+
+  @override
+  String tasteMapBand(int count, int from, int to) {
+    return '$count never-played songs at liking $from-$to%';
+  }
+
+  @override
+  String get songInfoComment => 'Comment';
+
+  @override
+  String likeHere(String where) {
+    return 'Like here ($where)';
+  }
+
+  @override
+  String likedHere(String where) {
+    return 'Liked here ($where); tap to take back';
+  }
+
+  @override
+  String get likeHereFailed =>
+      'Could not save the like here. Try again in a moment.';
+
+  @override
+  String get smartMixKids => 'Smart Shuffle: Kids';
+
+  @override
+  String get smartMixKidsUnavailable => 'Needs song scores from the server';
 }
