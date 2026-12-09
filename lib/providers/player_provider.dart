@@ -775,6 +775,7 @@ class PlayerProvider extends ChangeNotifier
       'repeat': _repeatMode.name,
       'refill': _refill.name,
       'mix': _smartMix.name,
+      'taste': _smartShuffleTaste,
       'reasons': _reasonsJson(budget: _syncedReasonsBytes),
     });
   }
@@ -873,6 +874,10 @@ class PlayerProvider extends ChangeNotifier
     final state = remote.state;
     _refill = _refillNamed(state?['refill'] as String?);
     _smartMix = _mixNamed(state?['mix'] as String?);
+    if (state?['taste'] case final num taste) {
+      _smartShuffleTaste = taste.toDouble().clamp(0.0, 1.0);
+      unawaited(_storageService.saveSmartShuffleTaste(_smartShuffleTaste));
+    }
     _pickReasons =
         _reasonsFrom(state?['reasons'] as Map<String, dynamic>? ?? const {});
     if (state?['shuffle'] case final bool shuffle) {
@@ -2911,6 +2916,7 @@ class PlayerProvider extends ChangeNotifier
   Future<void> setSmartShuffleTaste(double taste) async {
     _smartShuffleTaste = taste.clamp(0.0, 1.0);
     unawaited(_storageService.saveSmartShuffleTaste(_smartShuffleTaste));
+    _markQueueChanged();
     notifyListeners();
     if (isSmartShuffle) await smartShuffle();
   }

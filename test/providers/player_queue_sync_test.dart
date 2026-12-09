@@ -232,6 +232,28 @@ void main() {
     expect((await pushedState())?['repeat'], 'one');
   });
 
+  // RD: the slider's position stays on the device that set it, so the desktop that takes over the phone's queue
+  // plays songs picked toward favourites while its own slider shows "new", and tops the queue up from its own.
+  test('the Smart Shuffle slider goes with the queue, and is taken over',
+      () async {
+    server.queueState = true;
+    player = await playerWith({});
+    player.queue.addAll([song('a'), song('b')]);
+    await player.adoptTrackAt(1);
+    await pushedState();
+
+    await player.setSmartShuffleTaste(0.78);
+    expect((await pushedState())?['taste'], 0.78);
+
+    final other = await playerWith({});
+    addTearDown(other.dispose);
+    server.saveFromOtherDevice('Musly-ios-other', ['a', 'b'], 1, 0,
+        state: jsonEncode({'taste': 0.2}));
+    expect(await other.adoptRemoteQueue(), isTrue);
+    expect(other.smartShuffleTaste, 0.2);
+    expect(await StorageService().getSmartShuffleTaste(), 0.2);
+  });
+
   // RD: the state is sent to every server, so a server that does not know it (upstream navidrome, gonic) is
   // sent a parameter it may refuse, failing every queue save.
   test('sends no state to a server without the extension', () async {
@@ -278,18 +300,20 @@ void main() {
     expect(await StorageService().getRepeatMode(), RepeatMode.one.index);
   });
 
-  // RD: a queue saved without state (the web UI, an older Musly) turns this device's shuffle off, a setting the
-  // user chose here.
-  test('a queue saved without state leaves the shuffle setting alone',
+  // RD: a queue saved without state (the web UI, an older Musly) turns this device's shuffle off, or moves its
+  // Smart Shuffle slider, settings the user chose here.
+  test('a queue saved without state leaves the shuffle settings alone',
       () async {
     player = await playerWith({});
     player.toggleShuffle(forceValue: true);
+    await player.setSmartShuffleTaste(0.9);
     server.saveFromOtherDevice('Navidrome UI', ['a', 'b'], 0, 0);
 
     expect(await player.adoptRemoteQueue(), isTrue);
 
     expect(player.shuffleEnabled, isTrue);
     expect(player.isSmartShuffle, isFalse);
+    expect(player.smartShuffleTaste, 0.9);
   });
 
   // RD: a queue saved without state (the web UI, an older Musly) resets this device's repeat mode, a setting the
