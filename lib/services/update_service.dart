@@ -102,7 +102,12 @@ class ReleaseInfo {
 class UpdateService {
   static const String currentVersion = '2.1.0';
 
-  static const String _apiUrl =
+  /// Off in this fork: its builds are not upstream's releases, and installing one would replace this build
+  /// with upstream's, without the fork's changes.
+  static const bool offersUpdates = false;
+
+  @visibleForTesting
+  static String apiUrl =
       'https://api.github.com/repos/dddevid/Musly/releases/latest';
 
   static const String _skippedVersionKey = 'skipped_update_version';
@@ -126,10 +131,11 @@ class UpdateService {
   );
 
   static Future<ReleaseInfo?> checkForUpdate({bool force = false}) async {
+    if (!offersUpdates) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
 
-      final response = await _dio.get<Map<String, dynamic>>(_apiUrl);
+      final response = await _dio.get<Map<String, dynamic>>(apiUrl);
       final data = response.data;
       if (data == null) return null;
 

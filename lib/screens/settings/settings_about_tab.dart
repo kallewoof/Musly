@@ -71,6 +71,7 @@ class _SettingsAboutTabState extends State<SettingsAboutTab> {
               title: AppLocalizations.of(context)!.aboutPlatform,
               subtitle: Theme.of(context).platform.name.toUpperCase(),
             ),
+            if (UpdateService.offersUpdates) ...[
             _buildDivider(context),
             _buildActionTile(
               context,
@@ -89,6 +90,7 @@ class _SettingsAboutTabState extends State<SettingsAboutTab> {
                   : null,
               onTap: _isCheckingUpdates ? null : _checkForUpdatesManual,
             ),
+            ],
           ],
         ),
         const SizedBox(height: 24),

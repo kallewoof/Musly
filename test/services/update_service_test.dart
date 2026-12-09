@@ -1,7 +1,9 @@
-import 'dart:io' show Platform;
+import 'dart:convert';
+import 'dart:io' show ContentType, HttpServer, InternetAddress, Platform;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musly/services/update_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('UpdateService - Version Comparison', () {
@@ -149,6 +151,40 @@ void main() {
 
       UpdateService.resetStartupCheck();
       expect(UpdateService.hasCheckedStartup, isFalse);
+    });
+  });
+
+  group('UpdateService - this fork', () {
+    // RD: the check is left on, so the app offers upstream's release, and installing it replaces this build
+    // with upstream's: every unimouse feature gone, silently.
+    test('offers no update, and does not ask, even when a newer release exists',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      var asked = 0;
+      server.listen((req) {
+        asked++;
+        req.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({
+            'tag_name': 'v99.0.0',
+            'name': 'v99.0.0',
+            'body': '',
+            'html_url': 'https://example.com',
+            'published_at': '2026-12-01T00:00:00Z',
+            'assets': [],
+          }))
+          ..close();
+      });
+      final real = UpdateService.apiUrl;
+      UpdateService.apiUrl = 'http://127.0.0.1:${server.port}/latest';
+      addTearDown(() async {
+        UpdateService.apiUrl = real;
+        await server.close(force: true);
+      });
+
+      expect(await UpdateService.checkForUpdate(force: true), isNull);
+      expect(asked, 0);
     });
   });
 }
