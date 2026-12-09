@@ -17,6 +17,7 @@ import 'package:musly/services/storage_service.dart';
 import 'package:musly/services/subsonic_service.dart';
 import 'package:musly/services/transcoding_service.dart';
 import 'package:musly/services/upnp_service.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../bootstrap.dart';
@@ -99,6 +100,17 @@ void main() {
     }
   }
 
+  /// [settle], then real time until [done] or 3 s: play() first asks the configured server for a queue
+  /// another device left (bounded at 2 s), which is network I/O the event queue alone does not finish.
+  Future<void> settleAsking(bool Function() done) async {
+    final until = DateTime.now().add(const Duration(seconds: 3));
+    await settle();
+    while (!done() && DateTime.now().isBefore(until)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await settle();
+    }
+  }
+
   /// True when the player is playing a loaded track, not an empty player.
   bool playingALoadedTrack() =>
       handler.player.playing &&
@@ -167,7 +179,7 @@ void main() {
       password: 'pass',
     ));
     serverConfigLoaded.complete();
-    await settle();
+    await settleAsking(playingALoadedTrack);
 
     expect(playingALoadedTrack(), isTrue,
         reason: 'did not play the restored track once the server was known');
@@ -309,9 +321,10 @@ void main() {
       () async {
     // OfflineService fills its list of downloaded songs at startup too, by
     // scanning its folder; until it has, a downloaded track is streamed
-    // instead, which fails offline. bootstrap.dart mocks path_provider to
-    // ".", so the folder is ./offline_music; files under 64 KiB are ignored.
-    final downloaded = File('./offline_music/b.mp3')
+    // instead, which fails offline. The folder is offline_music in the app
+    // documents directory bootstrap.dart mocks; files under 64 KiB are ignored.
+    final docs = (await getApplicationDocumentsDirectory()).path;
+    final downloaded = File('$docs/offline_music/b.mp3')
       ..createSync(recursive: true)
       ..writeAsBytesSync(List.filled(65536, 0));
     addTearDown(() => downloaded.parent.deleteSync(recursive: true));
@@ -326,7 +339,7 @@ void main() {
     ));
 
     unawaited(handler.click(MediaButton.media));
-    await settle();
+    await settleAsking(() => loadedUris().isNotEmpty);
 
     expect(loadedUris(), isNotEmpty);
     expect(loadedUris().last, endsWith('offline_music/b.mp3'),

@@ -842,7 +842,8 @@ class PlayerProvider extends ChangeNotifier
 
   /// Adopts the play queue another device left on the server, so pressing play here continues where
   /// that device stopped. [PlayQueueSync.takeForeign] decides whether there is one to adopt.
-  Future<bool> adoptRemoteQueue() async {
+  /// [forPlay]: asked by [play], which has already marked the player playing.
+  Future<bool> adoptRemoteQueue({bool forPlay = false}) async {
     if (_jukeboxService.enabled ||
         _isRenderingRemotely ||
         _isPlayingRadio ||
@@ -855,7 +856,7 @@ class PlayerProvider extends ChangeNotifier
     // The user may have acted while the server was asked: a pick, a load or any change of their own
     // wins over the other device's queue.
     if (remote == null ||
-        _isPlaying ||
+        (_isPlaying && !forPlay) ||
         _isLoading ||
         _queueSync.hasUnsentChange) {
       return false;
@@ -2459,14 +2460,21 @@ class PlayerProvider extends ChangeNotifier
   /// [adoptRemote] false resumes this device's own queue whatever another device saved: for a song the
   /// user just picked.
   Future<void> play({bool adoptRemote = true}) async {
-    if (adoptRemote && !_isPlaying) await adoptRemoteQueue();
+    final adopt = adoptRemote && !_isPlaying;
+    _isManuallyPaused = false;
+    _stopRequested = false;
+    if (adopt) {
+      // Claimed before the server is asked: a second press toggles to pause, and a pause or stop that
+      // arrives meanwhile wins over this play (checked below, before playback starts).
+      _isPlaying = true;
+      notifyListeners();
+      await adoptRemoteQueue(forPlay: true);
+    }
     // A song restored at launch is timed from when it first plays, so the listen is counted (and the time
     // the app sat idle before is not), as heard up to where it was restored.
     if (_currentSong case final song? when _trackedSong?.id != song.id) {
       _resetScrobbleTracking(song, heard: _position);
     }
-    _isManuallyPaused = false;
-    _stopRequested = false;
     _wasPlayingBeforeInterruption = false;
 
     if (_jukeboxService.enabled) {
