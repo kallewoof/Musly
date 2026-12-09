@@ -5,7 +5,7 @@ plus the changes that make it the client of the unimouse super-project's navidro
 upstream's. The changes rely on that server's OpenSubsonic extensions (`unimouse*`, `indexBasedQueue`,
 `playbackReport`, `apiKeyAuthentication`) and fall back to upstream behaviour on other servers.
 
-**Base:** upstream `master` at `d451615` (2026-11-09, "Merge pull request #287"). Fork commits: `git log
+**Base:** upstream `master` at `5798661` (December 2026: v2.1.0 and its CI fixes). Fork commits: `git log
 --oneline upstream/master..unimouse`.
 
 ## What the fork changes, by area
@@ -14,53 +14,72 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
 
 ### Build, tooling and tests
 - `.githooks/` pre-commit and commit-msg (private strings, `flutter analyze`, coverage floor in
-  `coverage_floor.txt`, live-server tests): `52a813a`, `ed012f0`, `1cd8432`, `49b03ae`, and the floor raises
-  `5deac03`, `0579aa7`, `91938b0`, `a44d320`, `1c2e1b4`, `5741d3f`, `b345da9`, `7e6beea`.
-- Tests: a temp directory per test file `a3e30f2`; generic fixtures `942de1d`; the live LRCLIB test dropped
-  `9e0d0f9`.
-- iOS: our own bundle id and signing team, Swift Package Manager for plugins: `9740dd8`, `ed7f450`, `c85b3f4`.
-- Linux/Windows sqflite FFI `e5b7da9`; macOS plain HTTP to the LAN address `5429d50`.
-- `packages/just_audio_media_kit/` vendored (2.1.0) and patched so a damaged frame is not fatal: `f3c07ad`.
-- Risk: `pubspec.yaml`/`pubspec.lock`, `ios/` project files, `test/bootstrap.dart`.
+  `coverage_floor.txt`, live-server tests): `64e7f2d`, `70f9aaa`, `57a920e`, `6b845f9`, and the floor raises
+  `cbaa06b`, `a0bdc68`, `fc2afcf`, `76a30d7`, `45a139a`, `15cf44e`, `b6783ee`, `e88c6a2`.
+- Tests: a temp directory per test file `7375d47`; generic fixtures `12011e8`; the live LRCLIB test dropped
+  `18df0a6`.
+- iOS: our own bundle id and signing team, Swift Package Manager for plugins: `93ea465`, `c706756`, `f7408b1`.
+- Linux/Windows sqflite FFI `9da9747`; macOS plain HTTP to the LAN address `fd8be60`.
+- `packages/just_audio_media_kit/` vendored (2.1.0) and patched so a damaged frame is not fatal: `2b4728a`.
+- This file `83a1694` and the commits that update it; the lock of the packages our Flutter pins `b790762`.
+- Risk: `pubspec.yaml`/`pubspec.lock`, `ios/` project files, `test/bootstrap.dart` (ours gives each test file
+  its own documents directory; upstream's is the working directory, so its tests that write files there need
+  the mocked directory, as `player_media_button_cold_start_test.dart` now does).
 
 ### Server connection and accounts (`subsonic_service.dart`, `auth_provider.dart`, `storage_service.dart`)
-- Per-install client name and User-Agent `4fbf025`; LAN or public address re-decided as the network changes
-  `8ee13ad`, the LAN band `c650db0`, `eab27ff`, the LAN address on login and in settings `62afa26`.
-- Stars kept while offline `0967ca7`, per account `0c13416`; review fixes `1d1e4f9`.
-- Keychain: a locked keychain no longer signs out, URL scheme added `3d13902`; the auth log `e497146`; profiles
-  for one server `39253a4`; a password kept aside while the keychain failed `bd07628`; navigation after a
-  server switch `0f15cd6`.
+- Per-install client name and User-Agent `f2b0e4b`; LAN or public address re-decided as the network changes
+  `39ff85c`, the LAN band `eb74c7a`, `bafb304`, the LAN address on login and in settings `692051f`.
+- Stars kept while offline `817289c`, per account `5c6a2f6`; review fixes `6b331ee`.
+- Keychain: a locked keychain no longer signs out, URL scheme added `1ce04a9`; the auth log `34e0580`; profiles
+  for one server `0dc6c80`; a password kept aside while the keychain failed `fd8c342`; navigation after a
+  server switch `41adfdd`.
 - Risk: high in `subsonic_service.dart`, `auth_provider.dart` and `settings_server_tab.dart`, which upstream also
   edits (offline mode sooner, profile-switch race).
 
 ### Play queue sync (`play_queue_sync.dart`, `startup_queue_adopter.dart`)
-- The queue through the server `ec788d8`, saved on close `29b3e0e`, with its shuffle, refill and reasons
-  `dad1b37`, the repeat mode `ffc1014`; a fresh start adopts it `151f400`; pushes serialized `cb87195`; state
-  kept under the server's limit `1437e9d`; an adopted song counts as heard up to its position `c8a71a4`.
+- The queue through the server `0c402f7`, saved on close `cec558a`, with its shuffle, refill and reasons
+  `4d8c9e7`, the repeat mode `3804be9`; a fresh start adopts it `abf73ba`; pushes serialized `4a3ccec`; state
+  kept under the server's limit `43a2dac`; an adopted song counts as heard up to its position `c0e0f0e`.
 
 ### Player and listening (`player_provider.dart`, `playback_reporter.dart`)
-- Playback reported to the server `ee49803`; listen verdicts `3ae9911`, `8479012`, `88fa111`, `4f4f7a5`,
-  `57cb94f`, `e10ecda`; plays however a song is left `85dbdb3`; loops on repeat `fbb2cab`; Back from the last
-  fifth `db3b58d`; a restored song counts its position `0198447`.
-- Robustness: stars and position across a restart `7946959`; damaged files and stalls `6ef2a4e`, `2477740`,
-  `b38f54f`, `7969e56`; media session `9d816a8`; iOS volume slider `213f0c0`; ReplayGain `3513377`, `cfeb05e`;
-  tags fixed on the server reach the saved queue `479c28b`; a song queued twice `b8e2c39`.
+- Playback reported to the server `e1e4268`; listen verdicts `38dedc5`, `b96aaca`, `7613f80`, `deec01f`,
+  `2280605`, `57eb1b3`; plays however a song is left `59633bb`; loops on repeat `13c802f`; Back from the last
+  fifth `2f89306`; a restored song counts its position `ceee694`.
+- Robustness: stars and position across a restart `8936583`; damaged files and stalls `12ddf5b`, `562bfa6`,
+  `4d443b6`, `2d471c0`; media session `e0b5e3c`; iOS volume slider `e30656f`; ReplayGain `f88c584`, `8f363b4`;
+  tags fixed on the server reach the saved queue `c437570`; a song queued twice `402651e`.
+- `play()` claims the player before asking the server for another device's queue `ac6fd37`, so upstream's
+  startup handling (a pause or stop that arrives while play starts wins; a second press toggles) holds. Two of
+  upstream's cold-start tests wait a bounded real time for that request.
 - Risk: highest. `player_provider.dart` is the fork's largest change, and upstream edits it too (seeking on long
-  streams, pitch, queue removal, renderer reload).
+  streams, pitch, queue removal, renderer reload, the media-button cold start).
 
 ### Smart Shuffle and recommendations (`smart_shuffle.dart`, `recommendation_service.dart`)
-- Smart Shuffle `c4f5f9e`, the shuffle button's three states `3ab576d`, `4e8cafe`, `ee79cf2`; heard songs left
-  out `fb959af`, `67cb883`, `611553e`; the slider `0f3ca4c`, `28a128e`, `560c6b8`; kept across a restart
-  `7a8865c`; "why" `58863e4`, `c1e502b`, `c50bfcb`; server counts in the scores `c327ee0`; songs without tags
-  `ca68728`; song scores for the car and the kids' mix `f84b582`.
+- Smart Shuffle `6fd4620`, the shuffle button's three states `f2590ed`, `7e15916`, `d2bf54c`; heard songs left
+  out `e9d369d`, `68a6dcc`, `4226e6c`; the slider `1982a82`, `4fa3954`, `2dbc45e`; kept across a restart
+  `9ba8a76`; "why" `5c52507`, `cf153f9`, `c1f2c95`; server counts in the scores `b2ffdac`; songs without tags
+  `4dd2dad`; song scores for the car and the kids' mix `6fc4a2c`.
 
 ### Features of our own
-- Library Shuffle button `efcfc13`; search fixes `08899be`, `47e3349`; tag editing `a13b40b`; song info sheet
-  `2fc4e82`, `1af1b77`, `0fe4cce`; taste map `9b64f41`; unknown albums off the home rows `027d869`; iOS
-  lock-screen star `3f21a00`; star shown for the current song `b2e6cce`; like here `5e222e5`, `927fa1a`.
-- The update prompt off (upstream's releases would replace this build) `874e785`.
+- Library Shuffle button `36545a5`; search fixes `a9efaf6`, `a6ff104`; tag editing `b98ea5b`; song info sheet
+  `c87a724`, `4f83d56`, `5a0bc23`; taste map `5e7a881`; unknown albums off the home rows `9746793`; iOS
+  lock-screen star `112d738`; star shown for the current song `d5c3a4e`; like here `4236866`, `129a8c7`.
+- The update prompt off (upstream's releases would replace this build) `21ef7f0`.
 - Risk: `now_playing_screen.dart`, `desktop_player_bar.dart`, `playback_controls.dart`, `song_options_modal.dart`,
-  `library_screen.dart`, `home_screen.dart`, and `lib/l10n/app_en.arb` (append-only for us; regenerate the Dart).
+  `library_screen.dart`, `home_screen.dart`, and `lib/l10n/app_en.arb` (append-only for us; regenerate the Dart,
+  `704c280`; the generated files are CRLF, as upstream commits them).
+- A fix to upstream's own code: the right sidebar's generate-songs label shrinks instead of overflowing `d934607`
+  (worth offering upstream).
 
 ### Known overlap with upstream
-- `e84a1fc` (space in a text field types a space) and upstream `9858261` (#280) fix the same thing.
+- Space in a text field: upstream `9858261` (#280) disables its main-screen space shortcut while a text field
+  has focus, but its TV scope still catches the key; the fork's fix there remains (`33ba434`). Two space
+  handlers now exist (main screen and TV scope); folding them into one is a cleanup candidate.
+- Resuming at the saved position: upstream captures it before loading (`resumeAt`); the fork also restores
+  `_position` after the load reports 0.
+
+### Rebasing notes
+- Resolve conflicts three-way (`merge.conflictStyle=diff3`): a side that only reformatted the base yields to
+  the other. A two-way "one side contains the other" rule drops the fork's deletions.
+- Keep the generated l10n files' CRLF line endings: tools that rewrite them in text mode turn every line into
+  a change.
