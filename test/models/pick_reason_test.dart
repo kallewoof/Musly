@@ -56,9 +56,11 @@ void main() {
         skips: 0,
         starred: false,
         artistMean: null,
+        libraryMean: 0.9,
         draw: 1,
         typical: 0.5)) as ShufflePick;
-    expect((noArtist.artistMean, noArtist.draw), (null, 1.0));
+    expect((noArtist.artistMean, noArtist.libraryMean, noArtist.draw),
+        (null, 0.9, 1.0));
 
     final radio = roundTrip(
             const RadioPick(seedTitle: 'Song 1', source: RadioSource.genre))

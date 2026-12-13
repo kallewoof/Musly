@@ -9,17 +9,26 @@ void main() {
   Song song(String id, {String? artist, bool starred = false}) =>
       Song(id: id, title: id, artist: artist, starred: starred);
 
-  /// How often each song is picked first over [trials] seeded draws.
+  /// Songs heard as often to the end as skipped, kept out of the picks: the rest of a library, so the library's
+  /// record a song without its own starts from is even, as it is not in a library of two songs.
+  final mixed = {
+    for (var i = 0; i < 10; i++) 'mixed$i': (completes: 5, skips: 5)
+  };
+
+  /// How often each song is picked first over [trials] seeded draws, among [songs] and the [mixed] rest of
+  /// the library.
   Map<String, int> firstPicks(
       List<Song> songs, Map<String, ListenOutcomes> history,
       {int trials = 2000}) {
     final shuffle = SmartShuffle(random: Random(7));
     final counts = <String, int>{};
+    final library = [...songs, for (final id in mixed.keys) song(id)];
     for (var i = 0; i < trials; i++) {
       final first = shuffle
-          .pick(songs, 1,
-              exclude: const {},
-              outcomes: (s) => history[s.id] ?? (completes: 0, skips: 0))
+          .pick(library, 1,
+              exclude: mixed.keys.toSet(),
+              outcomes: (s) =>
+                  history[s.id] ?? mixed[s.id] ?? (completes: 0, skips: 0))
           .single;
       counts[first.id] = (counts[first.id] ?? 0) + 1;
     }
@@ -154,6 +163,8 @@ void main() {
     final loved = reasons['loved'] as ShufflePick;
     expect((loved.completes, loved.skips, loved.starred), (6, 1, true));
     expect(loved.artistMean, isNull);
+    // No artist: it started from the library's record without it, which has no listens: (0 + 1) / (0 + 2).
+    expect(loved.libraryMean, 0.5);
     // Beta(6 + 3 for the star + 1, 1 + 1): no artist, so the prior is 0.5 of 2 listens.
     expect(loved.typical, closeTo(10 / 12, 1e-9));
   });
@@ -168,8 +179,35 @@ void main() {
             s.id == 'a' ? (completes: 4, skips: 0) : (completes: 0, skips: 2),
         reasons: reasons);
 
-    // b's artist record is a's: (4 + 1) / (4 + 0 + 2).
-    expect((reasons['b'] as ShufflePick).artistMean, closeTo(5 / 6, 1e-9));
+    // b's artist record is a's, smoothed toward the library without b, which is a's too: (4 + 1) / (4 + 2) = 5/6.
+    // So (4 + 2 * 5/6) / (4 + 0 + 2).
+    expect((reasons['b'] as ShufflePick).artistMean,
+        closeTo((4 + 2 * 5 / 6) / 6, 1e-9));
+  });
+
+  // RD: a song with nothing to go on (an artist without other listens, or no artist) starts from even odds, so a
+  // lone artist's song finished four times and starred ranks below an unheard song by a much-loved artist.
+  test("a song with no artist record starts from the library's record", () {
+    final songs = [
+      song('lone', artist: 'Solo', starred: true),
+      for (var i = 0; i < 10; i++) song('m$i', artist: 'Loved'),
+      song('unheard', artist: 'Loved'),
+      song('untagged'),
+    ];
+    final beliefs = SmartShuffle.beliefs(
+        songs,
+        (s) => switch (s.id) {
+              'lone' => (completes: 4, skips: 0),
+              'unheard' || 'untagged' => (completes: 0, skips: 0),
+              _ => (completes: 9, skips: 1),
+            });
+
+    expect(beliefs['lone']!.artistMean, isNull);
+    expect(beliefs['lone']!.typical,
+        greaterThan(beliefs['unheard']!.typical));
+    // Nothing of its own, no artist: the library's record, 90 finishes and 4 + 3 more of the lone song against
+    // 10 skips, smoothed.
+    expect(beliefs['untagged']!.typical, closeTo(98 / 109, 1e-9));
   });
 
   // RD: the placeholder of untagged songs counts as an artist, so each untagged song starts from the record of all

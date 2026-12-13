@@ -200,4 +200,21 @@ void main() {
     expect(pickReasonLines(at(0.8), l10n).last,
         'ranked 2.40: the slider favours songs liked most');
   });
+
+  // RD: a song with no artist record shows no starting point, or claims the artist's other songs, so its liking
+  // reads as unexplained.
+  test("names the library's record as the start of a song with no artist record",
+      () {
+    const pick = ShufflePick(
+        completes: 0,
+        skips: 0,
+        starred: false,
+        artistMean: null,
+        libraryMean: 0.9,
+        draw: 0.95,
+        typical: 0.9);
+
+    expect(pickReasonLines(pick, l10n),
+        contains('no artist record: your other songs, 90% good, worth 2 listens'));
+  });
 }

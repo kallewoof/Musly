@@ -6217,11 +6217,11 @@ abstract class AppLocalizations {
   /// **'artist\'s other songs: {percent}% good, worth {count} listens'**
   String pickReasonShuffleArtist(int percent, int count);
 
-  /// Smart Shuffle evidence: a song without an artist
+  /// Smart Shuffle evidence: a song without an artist, or whose artist has no other listens, starts from the record of the user's other songs
   ///
   /// In en, this message translates to:
-  /// **'no artist: starts from 50%'**
-  String get pickReasonShuffleNoArtist;
+  /// **'no artist record: your other songs, {percent}% good, worth {count} listens'**
+  String pickReasonShuffleLibrary(int percent, int count);
 
   /// Smart Shuffle: the value drawn for the song and the average draw
   ///

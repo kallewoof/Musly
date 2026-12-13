@@ -73,8 +73,9 @@ List<String> pickReasonLines(PickReason reason, AppLocalizations l10n) {
         if (reason.artistMean case final mean?)
           l10n.pickReasonShuffleArtist(
               (mean * 100).round(), SmartShuffle.priorStrength.round())
-        else
-          l10n.pickReasonShuffleNoArtist,
+        else if (reason.libraryMean case final mean?)
+          l10n.pickReasonShuffleLibrary(
+              (mean * 100).round(), SmartShuffle.priorStrength.round()),
         l10n.pickReasonShuffleDraw(_fixed(reason.draw), _fixed(reason.typical)),
         if (reason.taste < SmartShuffle.neutralTaste)
           l10n.pickReasonShuffleTowardNew(_fixed(reason.rank))

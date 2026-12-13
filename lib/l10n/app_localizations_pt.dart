@@ -3400,7 +3400,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get pickReasonShuffleNoArtist => 'no artist: starts from 50%';
+  String pickReasonShuffleLibrary(int percent, int count) {
+    return 'no artist record: your other songs, $percent% good, worth $count listens';
+  }
 
   @override
   String pickReasonShuffleDraw(String draw, String typical) {

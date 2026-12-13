@@ -4168,9 +4168,17 @@
       }
     }
   },
-  "pickReasonShuffleNoArtist": "no artist: starts from 50%",
-  "@pickReasonShuffleNoArtist": {
-    "description": "Smart Shuffle evidence: a song without an artist"
+  "pickReasonShuffleLibrary": "no artist record: your other songs, {percent}% good, worth {count} listens",
+  "@pickReasonShuffleLibrary": {
+    "description": "Smart Shuffle evidence: a song without an artist, or whose artist has no other listens, starts from the record of the user's other songs",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "pickReasonShuffleDraw": "drew {draw} (typical {typical}); the highest draws play",
   "@pickReasonShuffleDraw": {

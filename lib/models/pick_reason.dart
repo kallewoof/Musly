@@ -21,6 +21,7 @@ sealed class PickReason {
             'skips': p.skips,
             'starred': p.starred,
             'artistMean': p.artistMean,
+            if (p.libraryMean != null) 'libraryMean': p.libraryMean,
             'draw': p.draw,
             'typical': p.typical,
             'taste': p.taste,
@@ -53,6 +54,7 @@ sealed class PickReason {
           skips: j['skips'] as int,
           starred: j['starred'] as bool,
           artistMean: j['artistMean'] == null ? null : d(j['artistMean']),
+          libraryMean: j['libraryMean'] == null ? null : d(j['libraryMean']),
           draw: d(j['draw']),
           typical: d(j['typical']),
           // Reasons saved before the slider were picked at its middle, by the draw.
@@ -134,6 +136,7 @@ class ShufflePick extends PickReason {
     required this.artistMean,
     required this.draw,
     required this.typical,
+    this.libraryMean,
     this.plays,
     this.taste = 0.5,
     double? rank,
@@ -146,8 +149,13 @@ class ShufflePick extends PickReason {
   final int skips;
   final bool starred;
 
-  /// The artist's record from their other songs, smoothed; null when the song has no artist.
+  /// The artist's record from their other songs, smoothed toward [libraryMean]; null when the song has no
+  /// artist, or the artist no other listens, and it started from [libraryMean].
   final double? artistMean;
+
+  /// The record of the user's other songs, the start for a song with no artist record; null for a pick saved
+  /// without it.
+  final double? libraryMean;
   final double draw;
 
   /// The distribution's mean: what draws for this song average.

@@ -14,14 +14,19 @@ class SongBelief {
       {required this.alpha,
       required this.beta,
       required this.outcomes,
-      required this.artistMean});
+      required this.artistMean,
+      required this.libraryMean});
 
   final double alpha;
   final double beta;
   final ListenOutcomes outcomes;
 
-  /// The artist's record from their other songs, smoothed; null when the song has no artist.
+  /// The artist's record from their other songs, smoothed toward [libraryMean]; null when the song has no artist,
+  /// or the artist no other listens.
   final double? artistMean;
+
+  /// The record of the user's other songs: where a song without an artist record starts.
+  final double libraryMean;
 
   /// The distribution's mean: how much the user is believed to like the song, from 0 to 1, with 0.5 neutral.
   double get typical => alpha / (alpha + beta);
@@ -76,6 +81,7 @@ class SmartShuffle {
     final counts = <String, ListenOutcomes>{};
     final evidence = <String, ({double good, double bad})>{};
     final byArtist = <String, ({double good, double bad})>{};
+    var libraryGood = 0.0, libraryBad = 0.0;
     for (final song in songs) {
       final o = outcomes(song);
       counts[song.id] = o;
@@ -84,6 +90,8 @@ class SmartShuffle {
         bad: o.skips.toDouble()
       );
       evidence[song.id] = e;
+      libraryGood += e.good;
+      libraryBad += e.bad;
       final artist = song.knownArtist;
       if (artist != null) {
         final a = byArtist[artist] ?? (good: 0.0, bad: 0.0);
@@ -94,17 +102,26 @@ class SmartShuffle {
       for (final song in songs)
         song.id: () {
           final e = evidence[song.id]!;
+          // The records without this song. Most of a library is liked, so a song with nothing to go on starts
+          // from the library's record rather than from even odds.
+          final otherGood = libraryGood - e.good, otherBad = libraryBad - e.bad;
+          final library = (otherGood + 1) / (otherGood + otherBad + 2);
           final a =
               song.knownArtist == null ? null : byArtist[song.knownArtist];
-          // The artist's record without this song, smoothed so an artist with one listen is not certain.
-          final mean = a == null
-              ? 0.5
-              : (a.good - e.good + 1) / (a.good - e.good + a.bad - e.bad + 2);
+          final artistGood = (a?.good ?? 0) - e.good;
+          final artistBad = (a?.bad ?? 0) - e.bad;
+          // Smoothed toward the library, so an artist with one listen is not certain.
+          final artist = a == null || artistGood + artistBad == 0
+              ? null
+              : (artistGood + priorStrength * library) /
+                  (artistGood + artistBad + priorStrength);
+          final mean = artist ?? library;
           return SongBelief(
             alpha: e.good + priorStrength * mean,
             beta: e.bad + priorStrength * (1 - mean),
             outcomes: counts[song.id]!,
-            artistMean: a == null ? null : mean,
+            artistMean: artist,
+            libraryMean: library,
           );
         }(),
     };
@@ -136,6 +153,7 @@ class SmartShuffle {
           skips: o.skips,
           starred: song.starred == true,
           artistMean: b.artistMean,
+          libraryMean: b.libraryMean,
           draw: draw,
           typical: typical,
           taste: taste,
