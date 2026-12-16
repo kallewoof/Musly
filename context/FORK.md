@@ -71,6 +71,9 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
 - Risk: `now_playing_screen.dart`, `desktop_player_bar.dart`, `playback_controls.dart`, `song_options_modal.dart`,
   `library_screen.dart`, `home_screen.dart`, and `lib/l10n/app_en.arb` (append-only for us; regenerate the Dart,
   `704c280`; the generated files are CRLF, as upstream commits them).
+- A fix to upstream's own code: the first start after a server update stayed on "connecting" (saving the
+  server's new version was taken for a profile switch); with it, the sign-in log records each connection step
+  `753c929` (worth offering upstream).
 - A fix to upstream's own code: the right sidebar's generate-songs label shrinks instead of overflowing `d934607`
   (worth offering upstream).
 
