@@ -28,6 +28,11 @@ class AuthProvider extends ChangeNotifier {
   bool _disposed = false;
   final _savedConfigLoaded = Completer<void>();
   Timer? _savedConfigRetry;
+  Timer? _connectingWatchdog;
+
+  /// How long the connection check may take before the sign-in log records that it is still going.
+  @visibleForTesting
+  static Duration connectingWatchdog = const Duration(seconds: 30);
 
   /// How long to wait before reading a saved login the keychain could not give yet.
   @visibleForTesting
@@ -41,6 +46,7 @@ class AuthProvider extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _savedConfigRetry?.cancel();
+    _connectingWatchdog?.cancel();
     super.dispose();
   }
 
@@ -122,26 +128,48 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Whether the login changed while the connection check waited, which ends this check; recorded, since a
+  /// check that ends this way leaves the state as it was.
+  bool _loginChanged(ServerConfig? targetConfig, String during) {
+    if (_config == targetConfig) return false;
+    unawaited(AuthLog.instance
+        .record('connection check dropped: the login changed $during'));
+    return true;
+  }
+
   Future<void> _verifyConnection() async {
     final targetConfig = _config;
     _state = AuthState.authenticating;
     notifyListeners();
+    _connectingWatchdog?.cancel();
+    _connectingWatchdog = Timer(connectingWatchdog, () {
+      if (_state != AuthState.authenticating) return;
+      unawaited(AuthLog.instance.record(
+          'still connecting after ${connectingWatchdog.inSeconds} s'
+          '${_config == targetConfig ? '' : ' (the login changed meanwhile)'}'));
+    });
 
     PingResult? pingResult;
     Future<PingResult>? stillPinging;
     const maxAttempts = 3;
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-      if (_config != targetConfig) return;
+      if (_loginChanged(targetConfig, 'before ping $attempt')) return;
       var timedOut = false;
+      final asked = Stopwatch()..start();
       final ping = _subsonicService.pingWithError();
       pingResult = await ping.timeout(
-            const Duration(seconds: 7),
-            onTimeout: () {
-              timedOut = true;
-              return PingResult(success: false, error: 'Connection timed out');
-            },
-          );
-      if (_config != targetConfig) return;
+        const Duration(seconds: 7),
+        onTimeout: () {
+          timedOut = true;
+          return PingResult(success: false, error: 'Connection timed out');
+        },
+      );
+      unawaited(AuthLog.instance.record(timedOut
+          ? 'ping $attempt: no answer within 7 s'
+          : pingResult.success
+              ? 'ping $attempt: answered in ${asked.elapsedMilliseconds} ms'
+              : 'ping $attempt: failed after ${asked.elapsedMilliseconds} ms: ${pingResult.error}'));
+      if (_loginChanged(targetConfig, 'during ping $attempt')) return;
       // Retry only a ping that failed (e.g. the network was still coming
       // up), not one that timed out: a new one would most likely hang too,
       // only delaying the offer of offline mode, while this one may still
@@ -154,18 +182,20 @@ class AuthProvider extends ChangeNotifier {
       }
     }
 
-    if (_config != targetConfig) return;
+    if (_loginChanged(targetConfig, 'after the pings')) return;
 
     if (pingResult != null && pingResult.success) {
       if (!await _onServerReached(pingResult, targetConfig)) return;
+      unawaited(AuthLog.instance.record('signed in'));
     } else {
       final offlineService = OfflineService();
       await offlineService.initialize();
-      if (_config != targetConfig) return;
+      if (_loginChanged(targetConfig, 'while checking downloads')) return;
       _hasOfflineContent = offlineService.getDownloadedCount() > 0;
       unawaited(AuthLog.instance
           .record('server unreachable: ${pingResult?.error ?? 'no answer'}'));
       _state = AuthState.serverUnreachable;
+      _connectingWatchdog?.cancel();
     }
     notifyListeners();
     if (stillPinging != null) {
@@ -176,22 +206,28 @@ class AuthProvider extends ChangeNotifier {
   /// Records a successful ping. False if the profile changed meanwhile.
   Future<bool> _onServerReached(
       PingResult pingResult, ServerConfig? targetConfig) async {
-    if (_config != null) {
-      final updatedConfig = _config!.copyWith(
+    if (_loginChanged(targetConfig, 'before the answer was used')) return false;
+    // The login as it stands once the server's type and version are saved: the same profile, so the check
+    // below compares against it, not against the copy from before the update.
+    var reached = targetConfig;
+    if (reached != null) {
+      final updatedConfig = reached.copyWith(
         serverType: pingResult.serverType,
         serverVersion: pingResult.serverVersion,
       );
-      if (updatedConfig.serverType != _config!.serverType ||
-          updatedConfig.serverVersion != _config!.serverVersion) {
+      if (updatedConfig.serverType != reached.serverType ||
+          updatedConfig.serverVersion != reached.serverVersion) {
+        reached = updatedConfig;
         _config = updatedConfig;
         await _storageService.saveServerConfig(updatedConfig);
       }
     }
     _state = AuthState.authenticated;
+    _connectingWatchdog?.cancel();
 
     final offlineService = OfflineService();
     await offlineService.initialize();
-    if (_config != targetConfig) return false;
+    if (_loginChanged(reached, 'while signing in')) return false;
     offlineService.flushPendingScrobbles(_subsonicService).catchError(
           (e) => debugPrint('Error flushing pending scrobbles: $e'),
         );
@@ -219,6 +255,7 @@ class AuthProvider extends ChangeNotifier {
       return;
     }
     if (!await _onServerReached(result, targetConfig)) return;
+    unawaited(AuthLog.instance.record('signed in on a late answer'));
     notifyListeners();
   }
 

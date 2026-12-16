@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:musly/l10n/app_localizations.dart';
+import 'package:musly/services/auth_log.dart';
 import 'package:musly/services/translation_ota_service.dart';
 
 class LocaleService extends ChangeNotifier {
@@ -171,6 +173,9 @@ class LocaleService extends ChangeNotifier {
   Future<void> loadSavedLocale() async {
     final prefs = await SharedPreferences.getInstance();
     final localeCode = prefs.getString(_localeKey);
+    unawaited(AuthLog.instance.record(
+        'language: chosen in Musly ${localeCode ?? 'none'}; '
+        "device's ${WidgetsBinding.instance.platformDispatcher.locales.map((l) => l.toLanguageTag()).join(', ')}"));
     if (localeCode != null) {
       _currentLocale = Locale(localeCode);
     }

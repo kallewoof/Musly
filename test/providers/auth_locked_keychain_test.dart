@@ -73,7 +73,7 @@ void main() {
     expect(auth!.config?.password, 'secret');
     final log = await logged();
     expect(log.first, startsWith('saved login not readable yet'));
-    expect(log.last, 'saved login read');
+    expect(log, contains('saved login read'));
   });
 
   // RD: the app shows the login screen without saying why, so the next unexpected sign-out cannot be told

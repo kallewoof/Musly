@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../models/song_score.dart';
 import '../models/models.dart';
+import 'auth_log.dart';
 import 'client_identity.dart';
 import 'jellyfin_service.dart';
 import 'youtube_service.dart';
@@ -167,9 +169,14 @@ class SubsonicService {
     }
     final check = ++_routeCheck;
     final lan = config.normalizedLanUrl;
+    final asked = Stopwatch()..start();
     final next = lan != null && await _answersAsSubsonic(lan)
         ? lan
         : config.normalizedUrl;
+    unawaited(AuthLog.instance.record(lan == null
+        ? 'address: public (no home address set)'
+        : 'address: ${next == lan ? 'home' : 'public'} '
+            '(home address checked in ${asked.elapsedMilliseconds} ms)'));
     // A newer check, or another server configured meanwhile, owns the route now.
     if (check != _routeCheck || !identical(config, _config)) return;
     if (next != _activeBaseUrl) debugPrint('[Subsonic] Route: $next');

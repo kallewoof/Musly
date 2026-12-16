@@ -27,6 +27,12 @@ class FakeQueueServer {
   /// Null for a server without the extension.
   Map<String, Map<String, double>>? songScores;
 
+  /// The version every answer reports, as navidrome's do; none when null.
+  String? serverVersion;
+
+  /// Delays the answer to a ping, to let a test act while a device waits for the server.
+  Duration pingDelay = Duration.zero;
+
   /// Delays the queue lookup, to let a test act while a device waits for the server.
   Duration getDelay = Duration.zero;
 
@@ -174,6 +180,13 @@ class FakeQueueServer {
       gets++;
       await Future<void>.delayed(getDelay);
       response['playQueueByIndex'] = queue ?? {'username': 'u'};
+    } else if (req.uri.path.endsWith('/ping')) {
+      await Future<void>.delayed(pingDelay);
+    }
+    if (serverVersion != null) {
+      response
+        ..['type'] = 'navidrome'
+        ..['serverVersion'] = serverVersion;
     }
     req.response
       ..headers.contentType = ContentType.json

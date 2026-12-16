@@ -5,8 +5,9 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// An on-device record of how each start found the saved login and why the app ever asked for one, so an
-/// unexpected sign-out can be explained afterwards. It stays on the device (on iOS, read from the app's
+/// An on-device record of how each start found the saved login, which address it used, how the server answered,
+/// how the check ended, and the languages it chose from, so an unexpected sign-out or a start stuck on
+/// "connecting" can be explained afterwards. It stays on the device (on iOS, read from the app's
 /// container with devicectl) and never holds a secret.
 class AuthLog {
   AuthLog._();
