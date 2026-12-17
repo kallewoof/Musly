@@ -3,39 +3,11 @@ import UIKit
 import AVFoundation
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
-    
-    // Register custom iOS plugins
-    if let controller = window?.rootViewController as? FlutterViewController {
-      // iOS System Integration Plugin
-      let systemPluginRegistrar = registrar(forPlugin: "iOSSystemPlugin")
-      if systemPluginRegistrar != nil {
-        iOSSystemPlugin.register(with: systemPluginRegistrar!)
-      }
-      
-      // iOS Bluetooth/CarPlay Plugin
-      let bluetoothPluginRegistrar = registrar(forPlugin: "iOSBluetoothPlugin")
-      if bluetoothPluginRegistrar != nil {
-        iOSBluetoothPlugin.register(with: bluetoothPluginRegistrar!)
-      }
-
-      if let favoriteControlRegistrar = registrar(forPlugin: "FavoriteControlPlugin") {
-        FavoriteControlPlugin.register(with: favoriteControlRegistrar)
-      }
-
-      // AirPlay button platform view
-      let airPlayRegistrar = registrar(forPlugin: "AirPlayButtonFactory")
-      if airPlayRegistrar != nil {
-        registerAirPlayButtonFactory(with: airPlayRegistrar!)
-      }
-
-    }
-    
     // Configure audio session for background playback
     do {
       let audioSession = AVAudioSession.sharedInstance()
@@ -47,6 +19,32 @@ import AVFoundation
     }
     
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // Plugins register here, not at launch: with the UIScene lifecycle (required of apps built with the
+  // iOS 27 SDK, which otherwise do not launch) there is no window or view controller yet at launch.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    let registry = engineBridge.pluginRegistry
+    GeneratedPluginRegistrant.register(with: registry)
+
+    // iOS System Integration Plugin
+    if let systemPluginRegistrar = registry.registrar(forPlugin: "iOSSystemPlugin") {
+      iOSSystemPlugin.register(with: systemPluginRegistrar)
+    }
+
+    // iOS Bluetooth/CarPlay Plugin
+    if let bluetoothPluginRegistrar = registry.registrar(forPlugin: "iOSBluetoothPlugin") {
+      iOSBluetoothPlugin.register(with: bluetoothPluginRegistrar)
+    }
+
+    if let favoriteControlRegistrar = registry.registrar(forPlugin: "FavoriteControlPlugin") {
+      FavoriteControlPlugin.register(with: favoriteControlRegistrar)
+    }
+
+    // AirPlay button platform view
+    if let airPlayRegistrar = registry.registrar(forPlugin: "AirPlayButtonFactory") {
+      registerAirPlayButtonFactory(with: airPlayRegistrar)
+    }
   }
   
   override func applicationWillResignActive(_ application: UIApplication) {
