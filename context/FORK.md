@@ -19,6 +19,10 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
 - Tests: a temp directory per test file `7375d47`; generic fixtures `12011e8`; the live LRCLIB test dropped
   `18df0a6`.
 - iOS: our own bundle id and signing team, Swift Package Manager for plugins: `93ea465`, `c706756`, `f7408b1`.
+- iOS: the UIScene lifecycle `f8294f8`, which an app built with the iOS 27 SDK (Xcode 27) must adopt or it is
+  killed at launch on iOS 27: `Info.plist` has the scene manifest (`FlutterSceneDelegate`), and `AppDelegate`
+  registers the plugins from `didInitializeImplicitFlutterEngine`. Upstream has neither; Flutter migrates
+  only an `AppDelegate` left as its template.
 - Built and tested with Flutter 3.50.3, newer than the 3.47.7 upstream's CI pins: its regenerated files
   (`pubspec.lock`, `lib/l10n/app_localizations.dart`, `macos/Flutter/GeneratedPluginRegistrant.swift`) differ
   from upstream's, and on a rebase they are regenerated rather than merged.
