@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:rxdart/rxdart.dart';
 
 import 'android_auto_service.dart';
+import 'playback_log.dart';
 
 class MuslyAudioHandler extends BaseAudioHandler with SeekHandler {
   final AudioPlayer _player = AudioPlayer(
@@ -223,14 +224,32 @@ class MuslyAudioHandler extends BaseAudioHandler with SeekHandler {
     _localStateSub = null;
   }
 
-  @override
-  Future<void> play() => onPlay?.call() ?? _player.play();
+  /// Records a command that came through the system's media session: headphones, the lock screen, a car,
+  /// media keys. The app's own buttons call the player directly, so a play with no such line before it came
+  /// from the screen.
+  void _fromSystem(String command) =>
+      unawaited(PlaybackLog.instance.record('system: $command'));
+
+  /// Publishes the state again: it depends on the media item (a stopped player holding a song reads as
+  /// paused), which changes without the player reporting anything.
+  void republishPlaybackState() =>
+      playbackState.add(_buildPlaybackState(_player.playbackEvent));
 
   @override
-  Future<void> pause() => onPause?.call() ?? _player.pause();
+  Future<void> play() {
+    _fromSystem('play');
+    return onPlay?.call() ?? _player.play();
+  }
+
+  @override
+  Future<void> pause() {
+    _fromSystem('pause');
+    return onPause?.call() ?? _player.pause();
+  }
 
   @override
   Future<void> stop() async {
+    _fromSystem('stop');
     await (onStop?.call() ?? _player.stop());
     await super.stop();
   }
@@ -242,10 +261,16 @@ class MuslyAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> skipToNext() => onSkipNext?.call() ?? Future.value();
+  Future<void> skipToNext() {
+    _fromSystem('next');
+    return onSkipNext?.call() ?? Future.value();
+  }
 
   @override
-  Future<void> skipToPrevious() => onSkipPrevious?.call() ?? Future.value();
+  Future<void> skipToPrevious() {
+    _fromSystem('previous');
+    return onSkipPrevious?.call() ?? Future.value();
+  }
 
   @override
   Future<void> seek(Duration position) =>
@@ -259,6 +284,7 @@ class MuslyAudioHandler extends BaseAudioHandler with SeekHandler {
       case MediaButton.previous:
         await skipToPrevious();
       case MediaButton.media:
+        _fromSystem('play/pause button');
         await (onTogglePlayPause?.call() ??
             (_player.playing ? _player.pause() : _player.play()));
     }

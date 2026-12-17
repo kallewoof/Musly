@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/models.dart';
+import '../services/playback_log.dart';
 import '../services/song_scores.dart';
 import '../services/subsonic_service.dart';
 import '../services/offline_service.dart';
@@ -340,6 +341,7 @@ class PlayerProvider extends ChangeNotifier
 
   /// Completes once the queue saved by the previous session is back.
   late final Future<void> _queueRestored;
+  Future<void> get queueRestored => _queueRestored;
 
   /// Completes once OfflineService knows which songs are downloaded. Until
   /// then a downloaded track would be streamed instead of played from disk.
@@ -1583,6 +1585,8 @@ class PlayerProvider extends ChangeNotifier
 
     _playerStateSub = _audioPlayer.playerStateStream.listen(
       (state) {
+        _log('player: ${state.playing ? 'playing' : 'not playing'}, '
+            '${state.processingState.name}');
         if (_isRenderingRemotely) return;
 
         final wasPlaying = _isPlaying;
@@ -1771,8 +1775,8 @@ class PlayerProvider extends ChangeNotifier
       debugPrint('[Player] AudioSession configured for music playback');
 
       session.interruptionEventStream.listen((event) async {
-        debugPrint(
-            '[Player AudioSession] Interruption: begin=${event.begin}, type=${event.type}');
+        _log('interruption ${event.begin ? 'began' : 'ended'} '
+            '(${event.type.name})');
         if (event.begin) {
           if (_isPlaying) {
             _wasPlayingBeforeInterruption = true;
@@ -1786,7 +1790,19 @@ class PlayerProvider extends ChangeNotifier
         }
       });
 
+      session.devicesChangedEventStream.listen((event) {
+        String outputs(Set<AudioDevice> devices) => [
+              for (final d in devices)
+                if (d.isOutput) '${d.name} (${d.type.name})'
+            ].join(', ');
+        final added = outputs(event.devicesAdded);
+        final removed = outputs(event.devicesRemoved);
+        if (added.isNotEmpty) _log('output added: $added');
+        if (removed.isNotEmpty) _log('output removed: $removed');
+      });
+
       session.becomingNoisyEventStream.listen((_) async {
+        _log('output lost (headphones gone)');
         if (_isPlaying) {
           _wasPlayingBeforeInterruption = false;
           _isManuallyPaused = true;
@@ -2465,6 +2481,8 @@ class PlayerProvider extends ChangeNotifier
   /// [adoptRemote] false resumes this device's own queue whatever another device saved: for a song the
   /// user just picked.
   Future<void> play({bool adoptRemote = true}) async {
+    _log('play requested at ${_position.inSeconds} s'
+        '${_currentSong == null ? ', no song' : ''}');
     final adopt = adoptRemote && !_isPlaying;
     _isManuallyPaused = false;
     _stopRequested = false;
@@ -2473,7 +2491,10 @@ class PlayerProvider extends ChangeNotifier
       // arrives meanwhile wins over this play (checked below, before playback starts).
       _isPlaying = true;
       notifyListeners();
-      await adoptRemoteQueue(forPlay: true);
+      final asked = Stopwatch()..start();
+      final adopted = await adoptRemoteQueue(forPlay: true);
+      _log("other device's queue ${adopted ? 'taken over' : 'not taken'} "
+          '(${asked.elapsedMilliseconds} ms)');
     }
     // A song restored at launch is timed from when it first plays, so the listen is counted (and the time
     // the app sat idle before is not), as heard up to where it was restored.
@@ -2530,6 +2551,7 @@ class PlayerProvider extends ChangeNotifier
       // reloads its stream itself when play() is called after a stop.
       if (!_isPlayingRadio &&
           _audioPlayer.processingState == ProcessingState.idle) {
+        _log('play gave up: nothing loaded');
         _isPlaying = false;
         notifyListeners();
         _updateAndroidAuto();
@@ -2539,7 +2561,10 @@ class PlayerProvider extends ChangeNotifier
       // nothing to act on yet. Media commands held at startup arrive together.
       // Checked before taking audio focus, which would pause another app, and
       // again before each play below.
-      if (_isManuallyPaused || _stopRequested) return;
+      if (_isManuallyPaused || _stopRequested) {
+        _log('play dropped: a pause or stop came first');
+        return;
+      }
       await _ensureAudioFocus(() async {
         try {
           await _applyReplayGain(_currentSong);
@@ -2558,12 +2583,47 @@ class PlayerProvider extends ChangeNotifier
         }
       });
       _isPlaying = _audioPlayer.playing;
+      _log('play ${_isPlaying ? 'started' : 'did not start'}');
+      unawaited(_logOutputs());
       notifyListeners();
       _updateAndroidAuto();
     }
   }
 
+  void _log(String event) => unawaited(PlaybackLog.instance.record(event));
+
+  /// Where the sound goes, for a play that came out of the phone's speaker instead of the headphones.
+  Future<void> _logOutputs() async {
+    if (kIsWeb || !(Platform.isIOS || Platform.isAndroid)) return;
+    try {
+      final devices =
+          await (await AudioSession.instance).getDevices(includeInputs: false);
+      _log('output: ${[
+        for (final d in devices) '${d.name} (${d.type.name})'
+      ].join(', ')}');
+    } catch (e) {
+      _log('output unknown: $e');
+    }
+  }
+
+  /// Shows the current song, paused, in the system's media session (the lock screen, what a headphone press
+  /// would start), as playing it would. False when there is nothing this app would play itself: no song,
+  /// playing or loading already, or another device renders.
+  bool showPausedInMediaSession() {
+    if (_currentSong == null ||
+        _isPlaying ||
+        _isLoading ||
+        _isRenderingRemotely ||
+        _jukeboxService.enabled) {
+      return false;
+    }
+    _updateAndroidAuto();
+    _audioHandler.republishPlaybackState();
+    return true;
+  }
+
   Future<void> pause() async {
+    _log('pause requested');
     final wasPlaying = _isPlaying;
     _isManuallyPaused = true;
     _wasPlayingBeforeInterruption = false;
@@ -2607,6 +2667,7 @@ class PlayerProvider extends ChangeNotifier
   }
 
   Future<void> stop() async {
+    _log('stop requested');
     // Like a pause, a stop wins over a local play() still loading the track.
     _stopRequested = true;
     if (_isPlaying) {

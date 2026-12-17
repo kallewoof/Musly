@@ -21,6 +21,7 @@ import 'services/playback_reporter.dart';
 import 'services/star_refresher.dart';
 import 'services/startup_queue_adopter.dart';
 import 'services/like_here.dart';
+import 'services/play_button_claim.dart';
 import 'services/song_scores.dart';
 import 'services/server_route_watcher.dart';
 import 'services/transcoding_service.dart';
@@ -211,6 +212,7 @@ void main() async {
   playerProvider.setLibraryProvider(libraryProvider);
   if (!kIsWeb && Platform.isIOS) {
     FavoriteControlService(playerProvider).start();
+    PlayButtonClaim(playerProvider).start();
   }
   PlaybackReporter(playerProvider, subsonicService,
           recommendations: recommendationService)

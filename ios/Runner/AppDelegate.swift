@@ -41,6 +41,10 @@ import AVFoundation
       FavoriteControlPlugin.register(with: favoriteControlRegistrar)
     }
 
+    if let nowPlayingClaimRegistrar = registry.registrar(forPlugin: "NowPlayingClaimPlugin") {
+      NowPlayingClaimPlugin.register(with: nowPlayingClaimRegistrar)
+    }
+
     // AirPlay button platform view
     if let airPlayRegistrar = registry.registrar(forPlugin: "AirPlayButtonFactory") {
       registerAirPlayButtonFactory(with: airPlayRegistrar)

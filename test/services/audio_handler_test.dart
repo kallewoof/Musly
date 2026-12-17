@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:musly/services/audio_handler.dart';
+import 'package:musly/services/playback_log.dart';
 import 'package:audio_service/audio_service.dart';
 
 import '../bootstrap.dart';
@@ -20,6 +23,33 @@ void main() {
 
   setUp(() => handler = MuslyAudioHandler());
   tearDown(() => handler.cancelLocalStateMirror());
+
+  // RD: commands from the system are logged like the screen's own (or not at all), so the log cannot tell a
+  // headphone press that reached Musly from a tap on its play button, or from a press that went to another app.
+  test('logs each command from the system as such', () async {
+    final dir = Directory.systemTemp.createTempSync('musly_playback_log_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    PlaybackLog.instance.file = () async => File('${dir.path}/log.txt');
+    handler
+      ..onPlay = (() async {})
+      ..onPause = (() async {})
+      ..onTogglePlayPause = () async {};
+
+    await handler.play();
+    await handler.pause();
+    await handler.click();
+    await PlaybackLog.instance.record('-');
+
+    expect([
+      for (final l in File('${dir.path}/log.txt').readAsLinesSync())
+        l.substring(l.indexOf('] ') + 2)
+    ], [
+      'system: play',
+      'system: pause',
+      'system: play/pause button',
+      '-'
+    ]);
+  });
 
   test('updateRemotePlaybackState publishes instead of throwing', () {
     expect(

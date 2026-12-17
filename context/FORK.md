@@ -71,6 +71,11 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
 - Library Shuffle button `36545a5`; search fixes `a9efaf6`, `a6ff104`; tag editing `b98ea5b`; song info sheet
   `c87a724`, `4f83d56`, `5a0bc23`; taste map `5e7a881`; unknown albums off the home rows `9746793`; iOS
   lock-screen star `112d738`; star shown for the current song `d5c3a4e`; like here `4236866`, `129a8c7`.
+- iOS takes the play button when Musly comes to the front (`PlayButtonClaim`, with the native
+  `ios/Runner/NowPlayingClaimPlugin.swift`, listed in `project.pbxproj`): iOS sends headphone and lock-screen
+  presses to the app that last played sound, so half a second of silence is played. The playback log
+  (`PlaybackLog`, `playback_log.txt` beside the sign-in log, both a `DeviceLog`) records each command and
+  whether it came from the screen or the system, the audio player's states, interruptions and outputs.
 - The update prompt off (upstream's releases would replace this build) `21ef7f0`.
 - Risk: `now_playing_screen.dart`, `desktop_player_bar.dart`, `playback_controls.dart`, `song_options_modal.dart`,
   `library_screen.dart`, `home_screen.dart`, and `lib/l10n/app_en.arb` (append-only for us; regenerate the Dart,
