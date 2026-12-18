@@ -28,6 +28,7 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
   from upstream's, and on a rebase they are regenerated rather than merged.
 - Linux/Windows sqflite FFI `9da9747`; macOS plain HTTP to the LAN address `fd8be60`.
 - `packages/just_audio_media_kit/` vendored (2.1.0) and patched so a damaged frame is not fatal: `2b4728a`.
+- `packages/audio_service/` vendored (0.18.19) and patched for the play-button claim (Features of our own).
 - This file `83a1694` and the commits that update it; the lock of the packages our Flutter pins `b790762`.
 - Risk: `pubspec.yaml`/`pubspec.lock`, `ios/` project files, `test/bootstrap.dart` (ours gives each test file
   its own documents directory; upstream's is the working directory, so its tests that write files there need
@@ -73,7 +74,9 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
   lock-screen star `112d738`; star shown for the current song `d5c3a4e`; like here `4236866`, `129a8c7`.
 - iOS takes the play button when Musly comes to the front (`PlayButtonClaim`, with the native
   `ios/Runner/NowPlayingClaimPlugin.swift`, listed in `project.pbxproj`): iOS sends headphone and lock-screen
-  presses to the app that last played sound, so half a second of silence is played. The playback log
+  presses to the app that last played sound and registered command handlers, so half a second of silence is
+  played, and the vendored `packages/audio_service/` (0.18.19) registers its handlers from the first state
+  rather than the first play (`AudioServicePlugin.m`, the `setState` handler). The playback log
   (`PlaybackLog`, `playback_log.txt` beside the sign-in log, both a `DeviceLog`) records each command and
   whether it came from the screen or the system, the audio player's states, interruptions and outputs.
 - The update prompt off (upstream's releases would replace this build) `21ef7f0`.
