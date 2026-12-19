@@ -33,7 +33,6 @@ import 'services/favorite_playlists_service.dart';
 import 'services/tizen_just_audio_backend.dart';
 import 'services/tv_detection_service.dart';
 
-import 'package:musly/widgets/dialogs/privacy_policy_dialog.dart';
 import 'package:musly/widgets/dialogs/milestone_celebration_dialog.dart';
 import 'package:musly/widgets/dialogs/update_dialog.dart';
 import 'widgets/common/lan_indicator_band.dart';
@@ -51,25 +50,6 @@ class AppScrollBehavior extends MaterialScrollBehavior {
         PointerDeviceKind.mouse,
         PointerDeviceKind.trackpad,
       };
-}
-
-Future<void> _showPrivacyPolicyIfNeeded() async {
-  if (await PrivacyPolicyDialog.shouldShow()) {
-    await Future.delayed(const Duration(milliseconds: 300));
-    if (navigatorKey.currentContext != null) {
-      final result = await showDialog<bool>(
-        context: navigatorKey.currentContext!,
-        builder: (context) => const PrivacyPolicyDialog(),
-        barrierDismissible: false,
-      );
-
-      if (result == false) {
-        exit(0);
-      } else {
-        await PrivacyPolicyDialog.markAccepted();
-      }
-    }
-  }
 }
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -460,9 +440,6 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
           body: Center(child: CircularProgressIndicator()),
         );
       case AuthState.authenticated:
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          await _showPrivacyPolicyIfNeeded();
-        });
         return const MainScreen();
       case AuthState.offlineMode:
         return const MainScreen(isOfflineMode: true);

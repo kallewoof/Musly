@@ -193,8 +193,6 @@ class LocaleService extends ChangeNotifier {
 
     await _otaService.init(_currentLocale?.languageCode ?? fallbackCode);
     notifyListeners();
-
-    syncOtaTranslations(force: false);
   }
 
   Future<void> setLocale(Locale? locale) async {
@@ -213,8 +211,6 @@ class LocaleService extends ChangeNotifier {
         'LocaleService: Removed locale from prefs (using system default)',
       );
     }
-
-    syncOtaTranslations(force: false);
   }
 
   Future<bool> syncOtaTranslations({bool force = false}) async {
