@@ -19,7 +19,7 @@ import 'package:musly/l10n/app_localizations.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
 import 'search_screen.dart';
-import 'tv_main_screen.dart';
+import '../tv/tv_home.dart';
 import 'package:musly/screens/media/fantasy_screen.dart';
 
 class PlayPauseIntent extends Intent {
@@ -204,7 +204,12 @@ class _MainScreenState extends State<MainScreen> {
     final isTv = Provider.of<TvDetectionService>(context).isTvMode;
 
     if (isTv) {
-      return TvMainScreen(isOfflineMode: widget.isOfflineMode);
+      return Theme(
+        data: ThemeData.dark().copyWith(
+          scaffoldBackgroundColor: AppTheme.darkBackground,
+        ),
+        child: const TvHome(),
+      );
     }
 
     final uiSettings = PlayerUiSettingsService();

@@ -30,8 +30,10 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
   AGP 9.3.1, Kotlin 2.4.20 (the JVM target in `kotlin { compilerOptions }`), Chaquopy 17.2.0, flutter_displaymode
   0.7.0, and every plugin compiled against the app's compileSdk (`android/build.gradle.kts`). Upstream has the
   older set until it moves past Flutter 3.47; on a rebase keep ours. Builds with JDK 21 (AGP 9's lint needs it).
-- Android TV: the leanback launcher entry and its banner (`res/drawable-xhdpi/tv_banner.png`); upstream's TV
-  mode (`TvDetectionService`, `tv_main_screen.dart`) does the rest.
+- Android TV: the leanback launcher entry and its banner (`res/drawable-xhdpi/tv_banner.png`), and our own TV
+  screen in place of upstream's (`tv_main_screen.dart` and its sidebar removed; `MainScreen` shows
+  `lib/screens/tv/tv_home.dart` in TV mode): lists only (Playlists, Artists, Songs with Smart Shuffle first,
+  Now playing), one row at a time with the remote, no artwork, no transitions, for an older TV.
 - Signing a TV in from the phone (`tv_pairing.dart`): the TV's sign-in screen shows a QR code
   (`TvPairingPanel`, `qr_flutter`) of `musly://pair?h=<address:port>&k=<one-time key>`; the phone's camera opens
   it in Musly (`PairingLinkHandler`; iOS registers the scheme and `FlutterDeepLinkingEnabled` in `Info.plist`),
