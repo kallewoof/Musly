@@ -4546,5 +4546,41 @@
   "playlistIsolationFailed": "Could not change the playlist. Only its owner can isolate it.",
   "@playlistIsolationFailed": {
     "description": "Shown when isolating a playlist, or ending its isolation, fails"
+  },
+  "tvPairingScan": "Or scan this with your phone's camera to sign in with the account Musly on the phone uses",
+  "@tvPairingScan": {
+    "description": "Under the QR code on the TV's sign-in screen"
+  },
+  "pairTvTitle": "Sign in the TV?",
+  "@pairTvTitle": {
+    "description": "Title of the phone's dialog after scanning a TV's sign-in code"
+  },
+  "pairTvBody": "The TV at {address} will be signed in to {server} as {username}.",
+  "@pairTvBody": {
+    "description": "Body of the phone's dialog after scanning a TV's sign-in code",
+    "placeholders": {
+      "address": {"type": "String"},
+      "server": {"type": "String"},
+      "username": {"type": "String"}
+    }
+  },
+  "pairTvConfirm": "Sign in",
+  "@pairTvConfirm": {
+    "description": "Button that signs the TV in with this phone's account"
+  },
+  "pairTvDone": "The TV is signed in",
+  "@pairTvDone": {
+    "description": "Shown on the phone once the TV has signed in"
+  },
+  "pairTvFailed": "Could not sign in the TV: {error}",
+  "@pairTvFailed": {
+    "description": "Shown on the phone when signing the TV in fails",
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "pairTvNotSignedIn": "Sign in on this phone first, then scan the TV's code again",
+  "@pairTvNotSignedIn": {
+    "description": "Shown when a TV's sign-in code is scanned on a phone that is not signed in"
   }
 }

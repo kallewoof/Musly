@@ -32,6 +32,10 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
   older set until it moves past Flutter 3.47; on a rebase keep ours. Builds with JDK 21 (AGP 9's lint needs it).
 - Android TV: the leanback launcher entry and its banner (`res/drawable-xhdpi/tv_banner.png`); upstream's TV
   mode (`TvDetectionService`, `tv_main_screen.dart`) does the rest.
+- Signing a TV in from the phone (`tv_pairing.dart`): the TV's sign-in screen shows a QR code
+  (`TvPairingPanel`, `qr_flutter`) of `musly://pair?h=<address:port>&k=<one-time key>`; the phone's camera opens
+  it in Musly (`PairingLinkHandler`; iOS registers the scheme and `FlutterDeepLinkingEnabled` in `Info.plist`),
+  which asks, then posts its own login to the TV sealed with the key (AES-GCM, `cryptography`).
 - Linux/Windows sqflite FFI `9da9747`; macOS plain HTTP to the LAN address `fd8be60`.
 - `packages/just_audio_media_kit/` vendored (2.1.0) and patched so a damaged frame is not fatal: `2b4728a`.
 - `packages/audio_service/` vendored (0.18.19) and patched for the play-button claim (Features of our own).

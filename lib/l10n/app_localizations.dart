@@ -6654,6 +6654,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not change the playlist. Only its owner can isolate it.'**
   String get playlistIsolationFailed;
+
+  /// Under the QR code on the TV's sign-in screen
+  ///
+  /// In en, this message translates to:
+  /// **'Or scan this with your phone\'s camera to sign in with the account Musly on the phone uses'**
+  String get tvPairingScan;
+
+  /// Title of the phone's dialog after scanning a TV's sign-in code
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in the TV?'**
+  String get pairTvTitle;
+
+  /// Body of the phone's dialog after scanning a TV's sign-in code
+  ///
+  /// In en, this message translates to:
+  /// **'The TV at {address} will be signed in to {server} as {username}.'**
+  String pairTvBody(String address, String server, String username);
+
+  /// Button that signs the TV in with this phone's account
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get pairTvConfirm;
+
+  /// Shown on the phone once the TV has signed in
+  ///
+  /// In en, this message translates to:
+  /// **'The TV is signed in'**
+  String get pairTvDone;
+
+  /// Shown on the phone when signing the TV in fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in the TV: {error}'**
+  String pairTvFailed(String error);
+
+  /// Shown when a TV's sign-in code is scanned on a phone that is not signed in
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in on this phone first, then scan the TV\'s code again'**
+  String get pairTvNotSignedIn;
 }
 
 class _AppLocalizationsDelegate

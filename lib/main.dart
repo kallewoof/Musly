@@ -24,6 +24,7 @@ import 'services/like_here.dart';
 import 'services/play_button_claim.dart';
 import 'services/song_scores.dart';
 import 'services/isolated_playlists.dart';
+import 'services/pairing_link_handler.dart';
 import 'services/server_route_watcher.dart';
 import 'services/transcoding_service.dart';
 import 'services/local_music_service.dart';
@@ -221,6 +222,7 @@ void main() async {
   StarRefresher(playerProvider).start();
   StartupQueueAdopter(authProvider, playerProvider).start();
   final likeHere = LikeHere(playerProvider, subsonicService)..start();
+  PairingLinkHandler(navigatorKey, authProvider).start();
   final songScores = SongScores(subsonicService);
   playerProvider.setSongScores(songScores);
   unawaited(songScores.refresh());

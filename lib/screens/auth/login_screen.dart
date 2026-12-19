@@ -15,6 +15,7 @@ import 'package:musly/utils/screen_helper.dart';
 import 'package:musly/utils/server_url.dart';
 import 'package:musly/services/tv_detection_service.dart';
 import 'package:musly/widgets/navigation/tv_remote_scope.dart';
+import 'package:musly/widgets/auth/tv_pairing_panel.dart';
 
 enum _LoginErrorType {
   ssl,
@@ -613,6 +614,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: AppTheme.lightSecondaryText,
                         ),
                       ),
+                      if (isTv) ...[
+                        const SizedBox(height: 24),
+                        const TvPairingPanel(),
+                      ],
                       const SizedBox(height: 24),
                       _SavedProfilesSwitcher(
                         onProfileSelected: (profile) async {

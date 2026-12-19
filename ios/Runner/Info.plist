@@ -48,7 +48,7 @@
 
 	<!-- Google Cast Support -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Musly uses the local network to discover and connect to Google Cast devices.</string>
+	<string>Musly uses the local network to discover and connect to Google Cast devices, and to sign in a TV that shows a Musly code.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_googlecast._tcp</string>
@@ -117,6 +117,20 @@
 	<string>Musly uses Bluetooth to connect to audio devices and display current playing music information.</string>
 	
 	<!-- Network Usage -->
+	<!-- A TV's sign-in code opens musly://pair?... in Musly (PairingLinkHandler). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>musly</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>musly</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

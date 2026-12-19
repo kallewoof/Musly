@@ -3658,4 +3658,31 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get playlistIsolationFailed =>
       'Could not change the playlist. Only its owner can isolate it.';
+
+  @override
+  String get tvPairingScan =>
+      'Or scan this with your phone\'s camera to sign in with the account Musly on the phone uses';
+
+  @override
+  String get pairTvTitle => 'Sign in the TV?';
+
+  @override
+  String pairTvBody(String address, String server, String username) {
+    return 'The TV at $address will be signed in to $server as $username.';
+  }
+
+  @override
+  String get pairTvConfirm => 'Sign in';
+
+  @override
+  String get pairTvDone => 'The TV is signed in';
+
+  @override
+  String pairTvFailed(String error) {
+    return 'Could not sign in the TV: $error';
+  }
+
+  @override
+  String get pairTvNotSignedIn =>
+      'Sign in on this phone first, then scan the TV\'s code again';
 }
