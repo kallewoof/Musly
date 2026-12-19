@@ -24,7 +24,6 @@ import '../services/recommendation_service.dart';
 import '../services/replay_gain_service.dart';
 import '../services/auto_dj_service.dart';
 import '../services/ytdlp_service.dart';
-import '../services/lrclib_service.dart';
 import '../services/discord_rpc_service.dart';
 import '../services/storage_service.dart';
 import '../services/cast_service.dart';
@@ -1414,16 +1413,6 @@ class PlayerProvider extends ChangeNotifier
           }),
         );
       }
-    }
-
-    if (nextSong.title.isNotEmpty) {
-      LrcLibService()
-          .searchLyrics(
-            artist: nextSong.artist,
-            title: nextSong.title,
-            durationSeconds: nextSong.duration,
-          )
-          .catchError((_) => null);
     }
 
     if (nextSong.coverArt != null && nextSong.coverArt!.isNotEmpty) {
