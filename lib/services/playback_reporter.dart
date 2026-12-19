@@ -21,6 +21,10 @@ class PlaybackReporter {
   final RecommendationService? _recommendations;
 
   Song? _song;
+
+  /// The playlist the queue was played from when [_song] started: when it is isolated, the listen counts there
+  /// only, and not in this device's taste model.
+  String? _source;
   int _listen = 0;
   bool _started = false;
   bool _playing = false;
@@ -39,6 +43,7 @@ class PlaybackReporter {
     if (song?.id != _song?.id || _player.listenSerial != _listen) {
       _leave();
       _song = song;
+      _source = _player.queueSource;
       _listen = _player.listenSerial;
       _started = false;
       _playing = false;
@@ -70,7 +75,7 @@ class PlaybackReporter {
     final verdict = _verdict(left.duration ?? 0, heard);
     if (!_playing && verdict != _Verdict.finished) return;
     if (verdict == _Verdict.skipped && _heardJustBefore(left)) return;
-    _judge(left, heard, verdict);
+    if (_player.isolatedOrNull(_source) == null) _judge(left, heard, verdict);
     _send(left, 'stopped', heard);
   }
 
@@ -112,10 +117,12 @@ class PlaybackReporter {
 
   void _send(Song song, String state, Duration position) {
     if (song.isLocal) return;
+    final playlist = _player.isolatedOrNull(_source);
     _chain = _chain.then((_) async {
       try {
         if (!await _available()) return;
-        await _service.reportPlayback(song.id, state, position);
+        await _service.reportPlayback(song.id, state, position,
+            playlistId: playlist);
       } catch (e) {
         debugPrint('[PlaybackReporter] $state for ${song.id} failed: $e');
       }

@@ -23,6 +23,7 @@ import 'services/startup_queue_adopter.dart';
 import 'services/like_here.dart';
 import 'services/play_button_claim.dart';
 import 'services/song_scores.dart';
+import 'services/isolated_playlists.dart';
 import 'services/server_route_watcher.dart';
 import 'services/transcoding_service.dart';
 import 'services/local_music_service.dart';
@@ -224,6 +225,10 @@ void main() async {
   playerProvider.setSongScores(songScores);
   unawaited(songScores.refresh());
   authProvider.addListener(() => unawaited(songScores.refresh()));
+  final isolatedPlaylists = IsolatedPlaylists(subsonicService);
+  playerProvider.setIsolatedPlaylists(isolatedPlaylists);
+  unawaited(isolatedPlaylists.refresh());
+  authProvider.addListener(() => unawaited(isolatedPlaylists.refresh()));
   likeHere.addListener(() => playerProvider.setActiveContexts(likeHere.active));
 
   final offlineServiceForAuto = OfflineService();
@@ -262,6 +267,7 @@ void main() async {
       ChangeNotifierProvider<LocalMusicService>.value(value: localMusicService),
       ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
       ChangeNotifierProvider<LikeHere>.value(value: likeHere),
+      ChangeNotifierProvider<IsolatedPlaylists>.value(value: isolatedPlaylists),
       ChangeNotifierProvider<CastService>.value(value: castService),
       ChangeNotifierProvider<LocaleService>.value(value: localeService),
       ChangeNotifierProvider<ThemeService>.value(value: themeService),

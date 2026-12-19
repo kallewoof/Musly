@@ -65,6 +65,12 @@ class _Player extends PlayerProvider {
   Song? _playing;
   int starRefreshes = 0;
 
+  /// The isolated playlist the queue plays from, if any.
+  String? playlist;
+
+  @override
+  String? get isolatedPlaylist => playlist;
+
   set playing(Song? song) {
     _playing = song;
     notifyListeners();
@@ -221,6 +227,26 @@ void main() {
 
       server.active = ['workout'];
       await likeHere.refresh();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('like-here')), findsOneWidget);
+      stop();
+    });
+
+    // RD: the button shows for a queue from an isolated playlist, so a carol liked during a workout is liked for
+    // the gym, outside the playlist it was meant to stay in.
+    testWidgets('is not offered while the queue plays from an isolated playlist',
+        (tester) async {
+      server.active = ['workout'];
+      player.playing = s1;
+      player.playlist = 'xmas';
+      likeHere.start();
+      await tester.pumpWidget(ChangeNotifierProvider<PlayerProvider>.value(
+          value: player, child: app()));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('like-here')), findsNothing);
+
+      player.playlist = null;
+      player.playing = s1;
       await tester.pump();
       expect(find.byKey(const ValueKey('like-here')), findsOneWidget);
       stop();

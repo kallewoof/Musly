@@ -29,6 +29,8 @@ class _Player extends PlayerProvider {
   Duration pos = Duration.zero;
   ({String id, Duration heard, bool unjudged})? left;
   int serial = 0;
+  String? source;
+  final isolated = <String>{};
 
   @override
   Song? get currentSong => song;
@@ -40,6 +42,11 @@ class _Player extends PlayerProvider {
   Duration get position => pos;
   @override
   ({String id, Duration heard, bool unjudged})? get lastLeft => left;
+  @override
+  String? get queueSource => source;
+  @override
+  String? isolatedOrNull(String? playlistId) =>
+      isolated.contains(playlistId) ? playlistId : null;
 
   void show({Song? song, bool? playing, int? seconds, bool clearSong = false}) {
     if (song != null || clearSong) this.song = song;
@@ -80,12 +87,13 @@ class _Server extends SubsonicService {
   Future<Set<String>> openSubsonicExtensions() async => extensions;
   // A stop answers slowly, as over a real network, so reports sent side by side would land out of order.
   @override
-  Future<void> reportPlayback(
-      String id, String state, Duration position) async {
+  Future<void> reportPlayback(String id, String state, Duration position,
+      {String? playlistId}) async {
     if (state == 'stopped') {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
-    reports.add('$state $id ${position.inSeconds}');
+    reports.add('$state $id ${position.inSeconds}'
+        '${playlistId == null ? '' : ' in $playlistId'}');
   }
 }
 
@@ -120,6 +128,39 @@ void main() {
     await settled();
 
     expect(server.reports, ['starting a 0', 'stopped a 30', 'starting b 0']);
+  });
+
+  // RD: the reports leave out the playlist, or only the stop carries it, so the server counts a season's song as
+  // played and skipped overall, and this device's taste model learns it as well.
+  test('reports a listen from an isolated playlist there, and not to the taste model',
+      () async {
+    player.isolated.add('xmas');
+    player.source = 'xmas';
+    player.show(song: a, playing: true, seconds: 0);
+    player.show(seconds: 30);
+    player.show(song: b, seconds: 0);
+    await settled();
+
+    expect(server.reports,
+        ['starting a 0 in xmas', 'stopped a 30 in xmas', 'starting b 0 in xmas']);
+    expect(taste.verdicts, isEmpty);
+  });
+
+  // RD: the playlist is read when the listen ends, so the carol left for a new queue is counted overall, and the
+  // new queue's first song in the carols' playlist.
+  test('a listen keeps the playlist it started in when a new queue replaces it',
+      () async {
+    player.isolated.add('xmas');
+    player.source = 'xmas';
+    player.show(song: a, playing: true, seconds: 0);
+    player.show(seconds: 30);
+    player.source = null;
+    player.show(song: b, seconds: 0);
+    await settled();
+
+    expect(server.reports,
+        ['starting a 0 in xmas', 'stopped a 30 in xmas', 'starting b 0']);
+    expect(taste.verdicts, isEmpty);
   });
 
   // RD: a song starting over on repeat is still the same song, so the reporter sees no change: the listen that

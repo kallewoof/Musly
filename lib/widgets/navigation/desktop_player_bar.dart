@@ -285,7 +285,7 @@ class _DesktopPlayerBarState extends State<DesktopPlayerBar> {
                   ),
                 ),
                 Selector<PlayerProvider, bool>(
-                  selector: (_, p) => p.currentSong?.starred == true,
+                  selector: (_, p) => p.currentLiked,
                   builder: (context, isStarred, _) {
                     return IconButton(
                       icon: Icon(

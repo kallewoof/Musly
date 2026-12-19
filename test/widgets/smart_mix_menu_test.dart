@@ -26,7 +26,8 @@ class _Player extends PlayerProvider {
   bool get kidsMixAvailable => scores;
 
   @override
-  Future<void> smartShuffle({SmartMix? mix}) async => started.add(mix);
+  Future<void> smartShuffle({SmartMix? mix, bool wholeLibrary = false}) async =>
+      started.add(mix);
 }
 
 void main() {

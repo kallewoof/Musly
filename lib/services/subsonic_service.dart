@@ -678,6 +678,36 @@ class SubsonicService {
     };
   }
 
+  /// Whether the server keeps isolated playlists, whose listens and likes count only within them.
+  Future<bool> hasIsolatedPlaylists() async =>
+      !isJellyfin &&
+      !isYoutube &&
+      (await openSubsonicExtensions()).contains('unimouseIsolatedPlaylists');
+
+  /// Isolates playlist [id] ([isolated] true), or ends its isolation.
+  Future<void> setPlaylistIsolated(String id, bool isolated) async {
+    await _request('unimouseSetPlaylistIsolated',
+        {'id': id, 'isolated': isolated ? 'true' : 'false'});
+  }
+
+  /// The user's record within isolated playlist [id]: each song heard from it or liked in it.
+  Future<List<PlaylistListening>> getPlaylistListening(String id) async {
+    final response = await _request('unimouseGetPlaylistListening', {'id': id});
+    final list = (response['playlistListening']
+            as Map<String, dynamic>?)?['song'] as List<dynamic>? ??
+        const [];
+    return [
+      for (final e in list.cast<Map<String, dynamic>>())
+        PlaylistListening.fromJson(e)
+    ];
+  }
+
+  /// Likes song [id] within isolated playlist [playlistId], without starring it, or takes the like back.
+  Future<void> likeInPlaylist(String id, String playlistId, bool liked) async {
+    await _request('unimouseLikeInPlaylist',
+        {'id': id, 'playlistId': playlistId, 'liked': liked ? 'true' : 'false'});
+  }
+
   Future<RemotePlayQueue?> getPlayQueue() async {
     final response = await _request('getPlayQueueByIndex');
     final queue = response['playQueueByIndex'];
@@ -1389,14 +1419,17 @@ class SubsonicService {
   }
 
   /// OpenSubsonic `reportPlayback`: where a listen to [id] stands ([state] is starting, playing, paused or
-  /// stopped). Plays are submitted by [scrobble], so the server is told not to count one from this report.
-  Future<void> reportPlayback(String id, String state, Duration position) async {
+  /// stopped). Plays are submitted by [scrobble], so the server is told not to count one from this report. A
+  /// listen played from the isolated playlist [playlistId] counts there only.
+  Future<void> reportPlayback(String id, String state, Duration position,
+      {String? playlistId}) async {
     await _request('reportPlayback', {
       'mediaId': id,
       'mediaType': 'song',
       'positionMs': position.inMilliseconds.toString(),
       'state': state,
       'ignoreScrobble': 'true',
+      if (playlistId != null) 'unimousePlaylistId': playlistId,
     });
   }
 

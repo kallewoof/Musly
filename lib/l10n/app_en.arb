@@ -4530,5 +4530,21 @@
   "smartMixKidsUnavailable": "Needs song scores from the server",
   "@smartMixKidsUnavailable": {
     "description": "Under the kids mix entry when the server has no song scores, so the mix cannot be offered"
+  },
+  "isolatePlaylist": "Isolate: plays and likes count only here",
+  "@isolatePlaylist": {
+    "description": "Playlist menu entry: songs played from the playlist get their own play counts and likes, which do not affect the rest of the library, and its songs stay out of Smart Shuffle elsewhere"
+  },
+  "endPlaylistIsolation": "End isolation",
+  "@endPlaylistIsolation": {
+    "description": "Playlist menu entry on an isolated playlist: its songs count everywhere again"
+  },
+  "playlistIsolated": "Isolated: plays and likes count only here",
+  "@playlistIsolated": {
+    "description": "Label under an isolated playlist's name"
+  },
+  "playlistIsolationFailed": "Could not change the playlist. Only its owner can isolate it.",
+  "@playlistIsolationFailed": {
+    "description": "Shown when isolating a playlist, or ending its isolation, fails"
   }
 }

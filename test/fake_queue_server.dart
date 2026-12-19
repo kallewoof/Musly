@@ -27,6 +27,16 @@ class FakeQueueServer {
   /// Null for a server without the extension.
   Map<String, Map<String, double>>? songScores;
 
+  /// The user's playlists (our navidrome build, which isolates playlists), by id: their songs, and whether
+  /// isolated. Null for a server without the extension.
+  Map<String, ({List<String> songs, bool isolated})>? playlists;
+
+  /// What unimouseGetPlaylistListening answers, by playlist id.
+  final listening = <String, List<Map<String, dynamic>>>{};
+
+  /// Refuses the next requests to these endpoints ("unimouseLikeInPlaylist").
+  final refuse = <String>{};
+
   /// The version every answer reports, as navidrome's do; none when null.
   String? serverVersion;
 
@@ -98,7 +108,45 @@ class FakeQueueServer {
     lastParams[req.uri.pathSegments.last] = params;
     if (req.uri.path.endsWith('/scrobble')) scrobbles.add(params);
     Map<String, dynamic> response = {'status': 'ok'};
-    if (req.uri.path.endsWith('/savePlayQueueByIndex')) {
+    final endpoint = req.uri.pathSegments.last;
+    if (refuse.contains(endpoint)) {
+      response = {
+        'status': 'failed',
+        'error': {'code': 50, 'message': 'refused'}
+      };
+    } else if (endpoint == 'getPlaylists' && playlists != null) {
+      response['playlists'] = {
+        'playlist': [
+          for (final e in playlists!.entries)
+            {
+              'id': e.key,
+              'name': e.key,
+              if (e.value.isolated) 'unimouseIsolated': true
+            }
+        ]
+      };
+    } else if (endpoint == 'getPlaylist' && playlists != null) {
+      final id = params['id']!.single;
+      final p = playlists![id]!;
+      response['playlist'] = {
+        'id': id,
+        'name': id,
+        if (p.isolated) 'unimouseIsolated': true,
+        'entry': [
+          for (final s in p.songs) {'id': s, 'title': 'T-$s', 'duration': 200}
+        ]
+      };
+    } else if (endpoint == 'unimouseSetPlaylistIsolated') {
+      final id = params['id']!.single;
+      playlists![id] = (
+        songs: playlists![id]!.songs,
+        isolated: params['isolated']!.single == 'true'
+      );
+    } else if (endpoint == 'unimouseGetPlaylistListening') {
+      response['playlistListening'] = {
+        'song': listening[params['id']!.single] ?? const []
+      };
+    } else if (req.uri.path.endsWith('/savePlayQueueByIndex')) {
       if (failSaves) {
         response = {
           'status': 'failed',
@@ -141,6 +189,11 @@ class FakeQueueServer {
         if (songScores != null)
           {
             'name': 'unimouseSongScores',
+            'versions': [1]
+          },
+        if (playlists != null)
+          {
+            'name': 'unimouseIsolatedPlaylists',
             'versions': [1]
           },
       ];

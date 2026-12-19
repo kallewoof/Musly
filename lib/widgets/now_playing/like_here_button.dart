@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../providers/player_provider.dart';
 import '../../services/like_here.dart';
 
 /// "Like here": next to the heart while a context is on (a workout, home), it likes the song in that context as
-/// well as starring it. Absent while no context is on, or where the app runs without [LikeHere].
+/// well as starring it. Absent while no context is on, while the queue plays from an isolated playlist (whose
+/// songs count only within it), or where the app runs without [LikeHere].
 class LikeHereButton extends StatelessWidget {
   const LikeHereButton({super.key, this.size = 24});
 
@@ -27,6 +29,13 @@ class LikeHereButton extends StatelessWidget {
       return const SizedBox.shrink();
     }
     if (likeHere.active.isEmpty) return const SizedBox.shrink();
+    PlayerProvider? player;
+    try {
+      player = Provider.of<PlayerProvider>(context);
+    } on ProviderNotFoundException {
+      player = null;
+    }
+    if (player?.isolatedPlaylist != null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final where = likeHere.active.join(', ');
     final liked = likeHere.likedHere;

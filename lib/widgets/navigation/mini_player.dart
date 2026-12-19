@@ -426,7 +426,7 @@ class _MiniPlayerControls extends StatelessWidget {
                       children: [
                         if (showHeart && !isRadio)
                           Selector<PlayerProvider, bool>(
-                            selector: (_, p) => p.currentSong?.starred == true,
+                            selector: (_, p) => p.currentLiked,
                             builder: (context, isStarred, _) {
                               return IconButton(
                                 onPressed: provider.toggleFavorite,

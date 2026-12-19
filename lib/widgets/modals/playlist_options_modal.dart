@@ -8,6 +8,7 @@ import '../../models/song.dart';
 import '../../providers/library_provider.dart';
 import '../../providers/player_provider.dart';
 import '../../services/favorite_playlists_service.dart';
+import '../../services/isolated_playlists.dart';
 import '../../services/offline_service.dart';
 import '../../services/playlist_cover_service.dart';
 import '../../services/subsonic_service.dart';
@@ -215,6 +216,7 @@ class PlaylistOptionsModal extends StatelessWidget {
                             songs.first,
                             playlist: songs,
                             startIndex: 0,
+                            fromPlaylist: playlist.id,
                           );
                         }
                       },
@@ -272,6 +274,8 @@ class PlaylistOptionsModal extends StatelessWidget {
                         );
                       },
                     ),
+                    if (_isolatedPlaylists(context) case final isolated?)
+                      _IsolateTile(playlist: playlist, isolated: isolated),
                     _OptionTile(
                       icon: CupertinoIcons.trash,
                       title: l10n.deletePlaylist,
@@ -295,6 +299,51 @@ class PlaylistOptionsModal extends StatelessWidget {
         ),
       ),
       ),
+    );
+  }
+}
+
+/// The isolated playlists, where the app has them and the server keeps them.
+IsolatedPlaylists? _isolatedPlaylists(BuildContext context) {
+  try {
+    return Provider.of<IsolatedPlaylists>(context, listen: false);
+  } on ProviderNotFoundException {
+    return null;
+  }
+}
+
+/// Isolates the playlist, or ends its isolation. Offered only by a server that keeps isolated playlists.
+class _IsolateTile extends StatelessWidget {
+  const _IsolateTile({required this.playlist, required this.isolated});
+
+  final Playlist playlist;
+  final IsolatedPlaylists isolated;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final subsonic = Provider.of<SubsonicService>(context, listen: false);
+    return FutureBuilder<bool>(
+      future: subsonic.hasIsolatedPlaylists(),
+      builder: (context, offered) {
+        if (offered.data != true) return const SizedBox.shrink();
+        final on = isolated.isIsolated(playlist.id);
+        return _OptionTile(
+          icon: on ? CupertinoIcons.lock_open : CupertinoIcons.lock,
+          title: on ? l10n.endPlaylistIsolation : l10n.isolatePlaylist,
+          onTap: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            Navigator.pop(context);
+            try {
+              await isolated.setIsolated(playlist, !on);
+            } catch (e) {
+              debugPrint('[Playlist] isolation not changed: $e');
+              messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.playlistIsolationFailed)));
+            }
+          },
+        );
+      },
     );
   }
 }

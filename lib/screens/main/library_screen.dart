@@ -665,7 +665,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               onPressed: () => Provider.of<PlayerProvider>(
                                       context,
                                       listen: false)
-                                  .smartShuffle(),
+                                  .smartShuffle(wholeLibrary: true),
                               icon: const Icon(Icons.auto_awesome_rounded,
                                   size: 18),
                               label: Text(

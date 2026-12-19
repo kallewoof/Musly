@@ -859,7 +859,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
         final currentSong = provider.currentSong ?? widget.song;
         final title = currentSong?.title ?? widget.title;
         final artist = currentSong?.artist ?? widget.artist;
-        final isStarred = currentSong?.starred ?? false;
+        final isStarred = provider.currentSong == null
+            ? currentSong?.starred ?? false
+            : provider.currentLiked;
 
         if (isLandscape) {
           return _buildLandscapeLayout(

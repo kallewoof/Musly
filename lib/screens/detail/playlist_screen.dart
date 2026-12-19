@@ -12,6 +12,7 @@ import 'package:musly/theme/app_theme.dart';
 import 'package:musly/widgets/widgets.dart';
 import 'package:musly/l10n/app_localizations.dart';
 import 'package:musly/utils/screen_helper.dart';
+import 'package:musly/services/isolated_playlists.dart';
 
 class PlaylistScreen extends StatefulWidget {
   final String playlistId;
@@ -118,6 +119,16 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     }
   }
 
+  /// Whether the playlist is isolated, as the app last heard; rebuilt when that changes.
+  bool _isIsolated(BuildContext context) {
+    try {
+      return Provider.of<IsolatedPlaylists>(context)
+          .isIsolated(widget.playlistId);
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
+
   void _playAll({bool shuffle = false}) {
     if (_playlist?.songs == null || _playlist!.songs!.isEmpty) return;
 
@@ -128,7 +139,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
       songs.shuffle();
     }
 
-    playerProvider.playSong(songs.first, playlist: songs.cast(), startIndex: 0);
+    playerProvider.playSong(songs.first,
+        playlist: songs.cast(), startIndex: 0, fromPlaylist: widget.playlistId);
   }
 
   Future<void> _removeSongFromPlaylist(int index) async {
@@ -564,6 +576,14 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (_isIsolated(context)) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      AppLocalizations.of(context)!.playlistIsolated,
+                      style: theme.textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -958,6 +978,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                         song: song,
                         playlist: displaySongs,
                         index: index,
+                        fromPlaylist: widget.playlistId,
                         showArtist: true,
                         onRemoveFromPlaylist: () {
                           final originalIndex = _playlist!.songs!.indexOf(song);

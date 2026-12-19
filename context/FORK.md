@@ -79,8 +79,13 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
   rather than the first play (`AudioServicePlugin.m`, the `setState` handler). The playback log
   (`PlaybackLog`, `playback_log.txt` beside the sign-in log, both a `DeviceLog`) records each command and
   whether it came from the screen or the system, the audio player's states, interruptions and outputs.
+- Isolated playlists (the super-project's ROADMAP, W17): `IsolatedPlaylists`; the queue's source playlist in
+  `PlayerProvider` (`playSong`'s `fromPlaylist`, kept with the queue and its synced state), followed by the
+  playback reporter, the scrobble, the hearts (`currentLiked`) and Smart Shuffle; the switch in the playlist
+  menu.
 - The update prompt off (upstream's releases would replace this build) `21ef7f0`.
-- Risk: `now_playing_screen.dart`, `desktop_player_bar.dart`, `playback_controls.dart`, `song_options_modal.dart`,
+- Risk: `now_playing_screen.dart`, `desktop_player_bar.dart`, `mini_player.dart`, `playback_controls.dart`,
+  `song_options_modal.dart`, `playlist_options_modal.dart`, `playlist_screen.dart`, `song_tile.dart`,
   `library_screen.dart`, `home_screen.dart`, and `lib/l10n/app_en.arb` (append-only for us; regenerate the Dart,
   `704c280`; the generated files are CRLF, as upstream commits them).
 - A fix to upstream's own code: the first start after a server update stayed on "connecting" (saving the

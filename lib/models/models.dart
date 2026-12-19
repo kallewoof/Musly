@@ -8,6 +8,7 @@ export 'lyric_line.dart';
 export 'lyric_word.dart';
 export 'music_folder.dart';
 export 'playlist.dart';
+export 'playlist_listening.dart';
 export 'radio_station.dart';
 export 'server_config.dart';
 export 'song.dart';

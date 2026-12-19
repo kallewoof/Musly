@@ -6630,6 +6630,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs song scores from the server'**
   String get smartMixKidsUnavailable;
+
+  /// Playlist menu entry: songs played from the playlist get their own play counts and likes, which do not affect the rest of the library, and its songs stay out of Smart Shuffle elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Isolate: plays and likes count only here'**
+  String get isolatePlaylist;
+
+  /// Playlist menu entry on an isolated playlist: its songs count everywhere again
+  ///
+  /// In en, this message translates to:
+  /// **'End isolation'**
+  String get endPlaylistIsolation;
+
+  /// Label under an isolated playlist's name
+  ///
+  /// In en, this message translates to:
+  /// **'Isolated: plays and likes count only here'**
+  String get playlistIsolated;
+
+  /// Shown when isolating a playlist, or ending its isolation, fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the playlist. Only its owner can isolate it.'**
+  String get playlistIsolationFailed;
 }
 
 class _AppLocalizationsDelegate

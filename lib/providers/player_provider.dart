@@ -16,6 +16,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../models/models.dart';
 import '../services/playback_log.dart';
 import '../services/song_scores.dart';
+import '../services/isolated_playlists.dart';
 import '../services/subsonic_service.dart';
 import '../services/offline_service.dart';
 import '../services/windows_system_service.dart';
@@ -156,6 +157,10 @@ class PlayerProvider extends ChangeNotifier
   Song? _trackedSong;
   bool _trackedScrobbled = false;
 
+  /// The playlist the queue was played from when the tracked listen started: when it is isolated, the server
+  /// logs the listen there (PlaybackReporter) and it is not sent as a play.
+  String? _trackedSource;
+
   /// The time played since the song was tracked: the intervals banked at each pause, plus the one running.
   Duration get _trackedHeard =>
       _songAccumulatedPlayTime +
@@ -179,6 +184,7 @@ class PlayerProvider extends ChangeNotifier
   void _scrobbleTrackedListen() {
     final song = _trackedSong;
     if (song == null || song.isLocal == true || _trackedScrobbled) return;
+    if (isolatedOrNull(_trackedSource) != null) return;
     if (!_heardEnough(song)) {
       debugPrint(
           '[Player] Skipped scrobble for "${song.title}" (not played long enough)');
@@ -220,6 +226,7 @@ class PlayerProvider extends ChangeNotifier
     _songPlaybackStartTime = _isPlaying ? DateTime.now() : null;
     _songAccumulatedPlayTime = heard;
     _trackedSong = song;
+    _trackedSource = _queueSource;
     _trackedScrobbled = false;
   }
 
@@ -232,6 +239,7 @@ class PlayerProvider extends ChangeNotifier
   static const String _keyQueueRefill = 'persistent_queue_refill';
   static const String _keyQueueMix = 'persistent_queue_mix';
   static const String _keyQueueReasons = 'persistent_queue_reasons';
+  static const String _keyQueuePlaylist = 'persistent_queue_playlist';
 
   late final PlayQueueSync _queueSync = PlayQueueSync(_subsonicService);
   Timer? _queueSyncTimer;
@@ -546,6 +554,11 @@ class PlayerProvider extends ChangeNotifier
       await _prefs!.setString(_keyQueueRefill, _refill.name);
       await _prefs!.setString(_keyQueueMix, _smartMix.name);
       await _prefs!.setString(_keyQueueReasons, jsonEncode(_reasonsJson()));
+      if (_queueSource case final source?) {
+        await _prefs!.setString(_keyQueuePlaylist, source);
+      } else {
+        await _prefs!.remove(_keyQueuePlaylist);
+      }
       debugPrint(
           'Queue state saved: index $_currentIndex, position $_position');
     } catch (e) {
@@ -595,6 +608,7 @@ class PlayerProvider extends ChangeNotifier
       _position = Duration(milliseconds: savedPositionMs);
       _refill = _refillNamed(_prefs!.getString(_keyQueueRefill));
       _smartMix = _mixNamed(_prefs!.getString(_keyQueueMix));
+      _setQueueSource(_prefs!.getString(_keyQueuePlaylist));
       final reasons = _prefs!.getString(_keyQueueReasons);
       _pickReasons = reasons == null
           ? {}
@@ -777,6 +791,7 @@ class PlayerProvider extends ChangeNotifier
       'repeat': _repeatMode.name,
       'refill': _refill.name,
       'mix': _smartMix.name,
+      'playlist': _queueSource,
       'taste': _smartShuffleTaste,
       'reasons': _reasonsJson(budget: _syncedReasonsBytes),
     });
@@ -876,6 +891,7 @@ class PlayerProvider extends ChangeNotifier
     final state = remote.state;
     _refill = _refillNamed(state?['refill'] as String?);
     _smartMix = _mixNamed(state?['mix'] as String?);
+    _setQueueSource(state?['playlist'] as String?);
     if (state?['taste'] case final num taste) {
       _smartShuffleTaste = taste.toDouble().clamp(0.0, 1.0);
       unawaited(_storageService.saveSmartShuffleTaste(_smartShuffleTaste));
@@ -994,6 +1010,60 @@ class PlayerProvider extends ChangeNotifier
 
   /// The song scores the car and the kids' mix are filtered by.
   void setSongScores(SongScores scores) => _songScores = scores;
+
+  IsolatedPlaylists? _isolated;
+
+  /// The isolated playlists, whose songs count only within them when played from them.
+  void setIsolatedPlaylists(IsolatedPlaylists isolated) {
+    _isolated = isolated;
+    isolated.addListener(_onIsolatedChanged);
+  }
+
+  /// The list arrives after a restored queue: its playlist's record is fetched once the playlist shows isolated.
+  void _onIsolatedChanged() {
+    if (isolatedPlaylist case final playlist?
+        when !_isolated!.hasRecord(playlist)) {
+      unawaited(_isolated!.refreshRecord(playlist));
+    }
+    notifyListeners();
+  }
+
+  /// The playlist the queue was played from (playSong's fromPlaylist), if any.
+  String? _queueSource;
+  String? get queueSource => _queueSource;
+
+  /// [playlistId] when it is an isolated playlist now, else null.
+  String? isolatedOrNull(String? playlistId) =>
+      playlistId != null && (_isolated?.isIsolated(playlistId) ?? false)
+          ? playlistId
+          : null;
+
+  /// The isolated playlist the queue plays from: the hearts like within it, and Smart Shuffle picks from it.
+  String? get isolatedPlaylist => isolatedOrNull(_queueSource);
+
+  /// Whether the current song is liked where it plays: within the isolated playlist the queue plays from, or
+  /// starred.
+  bool get currentLiked {
+    final song = currentSong;
+    if (song == null) return false;
+    final playlist = isolatedPlaylist;
+    if (playlist != null) return _isolated!.isLiked(playlist, song.id);
+    return song.starred == true;
+  }
+
+  /// Kept out of Smart Shuffle and song radio outside its playlist: a song of an isolated playlist, unless the
+  /// user starred it.
+  bool _heldForItsPlaylist(Song song) =>
+      song.starred != true && (_isolated?.holdsSong(song.id) ?? false);
+
+  /// Sets the playlist the queue plays from, and fetches the record within it when it is isolated, for the
+  /// hearts.
+  void _setQueueSource(String? playlistId) {
+    _queueSource = playlistId;
+    if (isolatedOrNull(playlistId) case final playlist?) {
+      unawaited(_isolated!.refreshRecord(playlist));
+    }
+  }
 
   List<String> _contexts = const [];
 
@@ -1952,6 +2022,7 @@ class PlayerProvider extends ChangeNotifier
   Future<void> playSongWithRadio(Song song) async {
     _refill = QueueRefill.radio;
     _pickReasons = {};
+    _setQueueSource(null);
     await playSong(song, keepRefill: true);
 
     _fetchAndQueueRadioTracks(song).catchError((e) {
@@ -2005,8 +2076,9 @@ class PlayerProvider extends ChangeNotifier
 
       if (similar.isNotEmpty) {
         final existingIds = _queue.map((s) => s.id).toSet();
-        final toAdd =
-            similar.where((s) => !existingIds.contains(s.id)).toList();
+        final toAdd = similar
+            .where((s) => !existingIds.contains(s.id) && !_heldForItsPlaylist(s))
+            .toList();
         if (toAdd.isNotEmpty) {
           _queue.addAll(toAdd);
           for (final s in toAdd) {
@@ -2042,7 +2114,8 @@ class PlayerProvider extends ChangeNotifier
 
   /// Plays [song], from [playlist] when given. [keepRefill] keeps a radio or Smart Shuffle going: for moves
   /// within the current queue (a skip, a removal, a switch of output) and for the actions that start one.
-  /// Any other call starts a new queue and ends it, with [reasons] saying why its songs were picked.
+  /// Any other call starts a new queue and ends it, with [reasons] saying why its songs were picked, and
+  /// [fromPlaylist] the server playlist it plays, if any (isolatedPlaylist).
   Future<void> playSong(
     Song song, {
     List<Song>? playlist,
@@ -2050,10 +2123,12 @@ class PlayerProvider extends ChangeNotifier
     Duration? initialPosition,
     bool keepRefill = false,
     Map<String, PickReason>? reasons,
+    String? fromPlaylist,
   }) async {
     if (!keepRefill) {
       _refill = QueueRefill.none;
       _pickReasons = {...?reasons};
+      _setQueueSource(fromPlaylist);
     }
     if (_currentSong?.id == song.id && !_isPlayingRadio) {
       if (initialPosition != null && initialPosition > Duration.zero) {
@@ -2987,6 +3062,12 @@ class PlayerProvider extends ChangeNotifier
   List<({String id, DateTime at})> _heardElsewhere = const [];
 
   Future<void> _fetchHeardElsewhere() async {
+    if (isolatedPlaylist case final playlist?) {
+      await _isolated!
+          .refreshRecord(playlist)
+          .timeout(const Duration(seconds: 3), onTimeout: () {});
+      return;
+    }
     try {
       _heardElsewhere = await _subsonicService
           .getRecentlyHeard(
@@ -3021,12 +3102,15 @@ class PlayerProvider extends ChangeNotifier
 
   /// Starts Smart Shuffle: a queue picked from the library by what the user finishes and skips, mixed with
   /// songs not heard yet, and topped up as it runs low. A song already playing goes on, with the picks after it.
-  /// [mix] chooses the songs it draws from; without it the current mix goes on.
-  Future<void> smartShuffle({SmartMix? mix}) async {
+  /// [mix] chooses the songs it draws from; without it the current mix goes on. A queue played from an isolated
+  /// playlist picks from that playlist, by the record within it, unless [wholeLibrary] (the library's button).
+  Future<void> smartShuffle({SmartMix? mix, bool wholeLibrary = false}) async {
     if (mix != null) _smartMix = mix;
-    await _songScores
-        ?.refresh()
-        .timeout(const Duration(seconds: 3), onTimeout: () {});
+    if (wholeLibrary) _setQueueSource(null);
+    await Future.wait([
+      if (_songScores case final scores?) scores.refresh(),
+      if (_isolated case final isolated?) isolated.refresh(),
+    ]).timeout(const Duration(seconds: 3), onTimeout: () => const []);
     await _fetchHeardElsewhere();
     final current = _isPlayingRadio ? null : _currentSong;
     final reasons = <String, PickReason>{};
@@ -3095,17 +3179,28 @@ class PlayerProvider extends ChangeNotifier
   /// Picks that leave out the songs heard lately, played or skipped (RecommendationService.recentlyHeard), and for
   /// a refill the queue itself. A queue being replaced is not left out: after a whole-library shuffle it holds every
   /// song. Only when too few songs are left (everything has been heard within the cooldown) do heard songs come
-  /// back, as many as needed, those heard longest ago first.
+  /// back, as many as needed, those heard longest ago first. Within an isolated playlist the picks are its songs,
+  /// by its own record ([_playlistCandidates]); elsewhere its songs are left out unless starred.
   List<Song> _smartShufflePicks(int count,
       {bool startingQueue = false, Map<String, PickReason>? reasons}) {
     final rec = _recommendationService;
-    final heard =
-        rec?.recentlyHeard(elsewhere: _heardElsewhere) ?? const <String>[];
+    final playlist = isolatedPlaylist;
+    final List<String> heard;
+    final List<Song> candidates;
+    final ListenOutcomes Function(Song) outcomes;
+    if (playlist != null) {
+      (candidates, heard, outcomes) = _playlistCandidates(playlist);
+    } else {
+      heard =
+          rec?.recentlyHeard(elsewhere: _heardElsewhere) ?? const <String>[];
+      candidates = [
+        for (final s in _libraryProvider?.cachedAllSongs ?? const <Song>[])
+          if (_mayPick(s) && !_heldForItsPlaylist(s)) s
+      ];
+      outcomes = rec?.listenOutcomes ??
+          (s) => (completes: s.completeCount ?? 0, skips: s.skipCount ?? 0);
+    }
     var picked = <String, PickReason>{};
-    final candidates = [
-      for (final s in _libraryProvider?.cachedAllSongs ?? const <Song>[])
-        if (_mayPick(s)) s
-    ];
     List<Song> pick(int keepOut) => _smartShuffle.pick(
           candidates,
           count,
@@ -3113,8 +3208,7 @@ class PlayerProvider extends ChangeNotifier
             if (!startingQueue) ..._queue.map((s) => s.id),
             ...heard.take(keepOut),
           },
-          outcomes: rec?.listenOutcomes ??
-              (s) => (completes: s.completeCount ?? 0, skips: s.skipCount ?? 0),
+          outcomes: outcomes,
           recentArtists: startingQueue
               ? const []
               : [
@@ -3133,6 +3227,35 @@ class PlayerProvider extends ChangeNotifier
     }
     reasons?.addAll(picked);
     return picks;
+  }
+
+  /// Smart Shuffle's candidates within isolated [playlist]: its songs, each with the playlist's plays and like in
+  /// place of the user's plays and star; those heard from it within the cooldown, newest first; and their
+  /// outcomes there.
+  (List<Song>, List<String>, ListenOutcomes Function(Song)) _playlistCandidates(
+      String playlist) {
+    final record = _isolated!.recordOf(playlist);
+    final songs = _isolated!.songsOf(playlist);
+    final since =
+        DateTime.now().subtract(RecommendationService.heardCooldown);
+    final heard = [
+      for (final r in record.values)
+        if (r.lastHeard case final at? when at.isAfter(since)) r
+    ]..sort((a, b) => b.lastHeard!.compareTo(a.lastHeard!));
+    return (
+      [
+        for (final s in _libraryProvider?.cachedAllSongs ?? const <Song>[])
+          if (songs.contains(s.id) && _mayPick(s))
+            s.copyWith(
+                starred: record[s.id]?.liked ?? false,
+                playCount: record[s.id]?.plays ?? 0)
+      ],
+      [for (final r in heard) r.songId],
+      (s) => (
+            completes: record[s.id]?.completes ?? 0,
+            skips: record[s.id]?.skips ?? 0
+          ),
+    );
   }
 
   Future<void> skipPrevious() async {
@@ -3957,6 +4080,14 @@ class PlayerProvider extends ChangeNotifier
 
   Future<void> toggleFavorite() async {
     if (_currentSong == null) return;
+    if (isolatedPlaylist case final playlist?) {
+      try {
+        await _isolated!.like(playlist, _currentSong!.id, !currentLiked);
+      } catch (e) {
+        debugPrint('Error toggling the like in playlist $playlist: $e');
+      }
+      return;
+    }
 
     final isStarred = _currentSong!.starred == true;
 

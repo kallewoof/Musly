@@ -3637,4 +3637,17 @@ class AppLocalizationsSq extends AppLocalizations {
 
   @override
   String get smartMixKidsUnavailable => 'Needs song scores from the server';
+
+  @override
+  String get isolatePlaylist => 'Isolate: plays and likes count only here';
+
+  @override
+  String get endPlaylistIsolation => 'End isolation';
+
+  @override
+  String get playlistIsolated => 'Isolated: plays and likes count only here';
+
+  @override
+  String get playlistIsolationFailed =>
+      'Could not change the playlist. Only its owner can isolate it.';
 }

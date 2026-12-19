@@ -28,6 +28,9 @@ class SongTile extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onRemoveFromPlaylist;
 
+  /// The server playlist [playlist] is, if any: played from an isolated one, the song counts only within it.
+  final String? fromPlaylist;
+
   const SongTile({
     super.key,
     required this.song,
@@ -43,6 +46,7 @@ class SongTile extends StatelessWidget {
     this.onLongPress,
     this.trailing,
     this.onRemoveFromPlaylist,
+    this.fromPlaylist,
   });
 
   @override
@@ -273,7 +277,8 @@ class SongTile extends StatelessWidget {
   void _playSong(BuildContext context) {
     HapticFeedback.selectionClick();
     final playerProvider = Provider.of<PlayerProvider>(context, listen: false);
-    playerProvider.playSong(song, playlist: playlist, startIndex: index);
+    playerProvider.playSong(song,
+        playlist: playlist, startIndex: index, fromPlaylist: fromPlaylist);
   }
 
   void _showOptions(BuildContext context) {

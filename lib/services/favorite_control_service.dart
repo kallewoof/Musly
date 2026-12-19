@@ -32,7 +32,7 @@ class FavoriteControlService {
 
   /// The player notifies on every position tick; only a change in what the control shows crosses the channel.
   void _publish() {
-    final starred = _player.currentSong?.starred == true;
+    final starred = _player.currentLiked;
     if (starred == _sentStarred) return;
     _sentStarred = starred;
     unawaited(_channel.invokeMethod<void>(

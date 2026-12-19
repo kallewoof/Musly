@@ -13,6 +13,10 @@ class Playlist {
   final String? coverArt;
   final List<Song>? songs;
 
+  /// Whether songs played from the playlist count only within it: their listens and likes move none of the
+  /// user's counts elsewhere (the server's extension unimouseIsolatedPlaylists).
+  final bool isolated;
+
   Playlist({
     required this.id,
     required this.name,
@@ -25,6 +29,7 @@ class Playlist {
     this.changed,
     this.coverArt,
     this.songs,
+    this.isolated = false,
   });
 
   Playlist copyWith({
@@ -39,6 +44,7 @@ class Playlist {
     DateTime? changed,
     String? coverArt,
     List<Song>? songs,
+    bool? isolated,
   }) {
     return Playlist(
       id: id ?? this.id,
@@ -52,6 +58,7 @@ class Playlist {
       changed: changed ?? this.changed,
       coverArt: coverArt ?? this.coverArt,
       songs: songs ?? this.songs,
+      isolated: isolated ?? this.isolated,
     );
   }
 
@@ -79,6 +86,7 @@ class Playlist {
           : null,
       coverArt: json['coverArt']?.toString(),
       songs: songsList,
+      isolated: json['unimouseIsolated'] == true,
     );
   }
 
@@ -95,6 +103,7 @@ class Playlist {
       'changed': changed?.toIso8601String(),
       'coverArt': coverArt,
       'entry': songs?.map((song) => song.toJson()).toList(),
+      if (isolated) 'unimouseIsolated': true,
     };
   }
 
