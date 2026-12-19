@@ -26,6 +26,12 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
 - Built and tested with Flutter 3.50.3, newer than the 3.47.7 upstream's CI pins: its regenerated files
   (`pubspec.lock`, `lib/l10n/app_localizations.dart`, `macos/Flutter/GeneratedPluginRegistrant.swift`) differ
   from upstream's, and on a rebase they are regenerated rather than merged.
+- The Android build for Flutter 3.50, whose Gradle plugin needs Gradle 9.3.1 or newer and AGP 9: Gradle 9.5.0,
+  AGP 9.3.1, Kotlin 2.4.20 (the JVM target in `kotlin { compilerOptions }`), Chaquopy 17.2.0, flutter_displaymode
+  0.7.0, and every plugin compiled against the app's compileSdk (`android/build.gradle.kts`). Upstream has the
+  older set until it moves past Flutter 3.47; on a rebase keep ours. Builds with JDK 21 (AGP 9's lint needs it).
+- Android TV: the leanback launcher entry and its banner (`res/drawable-xhdpi/tv_banner.png`); upstream's TV
+  mode (`TvDetectionService`, `tv_main_screen.dart`) does the rest.
 - Linux/Windows sqflite FFI `9da9747`; macOS plain HTTP to the LAN address `fd8be60`.
 - `packages/just_audio_media_kit/` vendored (2.1.0) and patched so a damaged frame is not fatal: `2b4728a`.
 - `packages/audio_service/` vendored (0.18.19) and patched for the play-button claim (Features of our own).
