@@ -314,4 +314,26 @@ void main() {
 
     expect(server.lastParams['reportPlayback']!['unimousePlaylistId'], ['xmas']);
   });
+
+  // RD: the first import is dated by the songs Smart Shuffle draws from, so a playlist (or a filter) whose songs
+  // were all added together looks like the first import, and its new songs get no boost.
+  test("Smart Shuffle dates the first import by the whole library, not the playlist's songs",
+      () async {
+    final now = DateTime.now();
+    for (var i = 0; i < library.length; i++) {
+      library[i] = library[i].copyWith(
+          created: library[i].id.startsWith('x')
+              ? now.subtract(const Duration(days: 1))
+              : DateTime(2026, 11, 12));
+    }
+    await run(() => player.playSong(library.firstWhere((s) => s.id == 'x0'),
+        playlist: [library.firstWhere((s) => s.id == 'x0')],
+        startIndex: 0,
+        fromPlaylist: 'xmas'));
+
+    await run(player.smartShuffle);
+
+    final next = player.pickReasonOf(player.queue[1].id) as ShufflePick;
+    expect(next.newBoost, greaterThan(1.4));
+  });
 }

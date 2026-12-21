@@ -3207,6 +3207,9 @@ class PlayerProvider extends ChangeNotifier
                 ],
           reasons: picked = {},
           taste: _smartShuffleTaste,
+          // The first import is dated by the whole library, not by the songs a filter or a playlist leaves.
+          libraryStart: SmartShuffle.libraryStartOf(
+              _libraryProvider?.cachedAllSongs ?? const <Song>[]),
         );
     var keepOut = heard.length;
     var picks = pick(keepOut);

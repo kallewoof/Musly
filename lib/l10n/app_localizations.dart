@@ -6655,6 +6655,12 @@ abstract class AppLocalizations {
   /// **'Could not change the playlist. Only its owner can isolate it.'**
   String get playlistIsolationFailed;
 
+  /// Smart Shuffle's reason for a newly added song: the boost it gets, in finished listens
+  ///
+  /// In en, this message translates to:
+  /// **'Added recently and not heard yet: counts as {count} finishes'**
+  String pickReasonShuffleNew(String count);
+
   /// Under the QR code on the TV's sign-in screen
   ///
   /// In en, this message translates to:

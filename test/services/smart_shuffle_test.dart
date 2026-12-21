@@ -326,4 +326,126 @@ void main() {
     final ranks = [for (final p in picks) p.rank];
     expect(ranks, [...ranks]..sort((a, b) => b.compareTo(a)));
   });
+
+  group('a newly added song', () {
+    final now = DateTime(2026, 12, 21, 12);
+    final firstImport = DateTime(2026, 11, 12, 9);
+    Song added(String id, DateTime when, {String? artist, int? plays}) => Song(
+        id: id, title: id, artist: artist, created: when, playCount: plays);
+    const unheard = (completes: 0, skips: 0);
+
+    // RD: the boost is left out or fixed, so songs added this week wait behind years-old unheard ones, or one
+    // added last year still jumps the queue.
+    test('counts as 1.5 finishes while unheard, half that a month later', () {
+      final songs = [
+        added('old', firstImport),
+        added('today', now),
+        added('month', now.subtract(SmartShuffle.newSongHalfLife)),
+      ];
+
+      final b = SmartShuffle.beliefs(songs, (_) => unheard, now: now);
+
+      expect(b['old']!.newBoost, 0);
+      expect(b['today']!.newBoost, closeTo(1.5, 1e-9));
+      expect(b['month']!.newBoost, closeTo(0.75, 1e-9));
+      expect(b['today']!.alpha - b['old']!.alpha, closeTo(1.5, 1e-9));
+    });
+
+    // RD: the boost outlives the first listen (a skip or a play elsewhere), so a new song the user skipped keeps
+    // its head start over songs never heard.
+    test('loses it once heard, by a play or a skip', () {
+      final songs = [
+        added('old', firstImport),
+        added('skipped', now),
+        added('played', now, plays: 1),
+      ];
+
+      final b = SmartShuffle.beliefs(
+          songs, (s) => s.id == 'skipped' ? (completes: 0, skips: 1) : unheard,
+          now: now);
+
+      expect(b['skipped']!.newBoost, 0);
+      expect(b['played']!.newBoost, 0);
+    });
+
+    // RD: the first import counts as new, so right after the library is set up every song is boosted alike, and
+    // the songs added later get no edge over it.
+    test('none for the songs of the first import, however recent', () {
+      final songs = [
+        added('a', now.subtract(const Duration(hours: 3))),
+        added('b', now.subtract(const Duration(hours: 2))),
+      ];
+
+      final b = SmartShuffle.beliefs(songs, (_) => unheard, now: now);
+
+      expect([b['a']!.newBoost, b['b']!.newBoost], [0, 0]);
+    });
+
+    // RD: the boost is counted as evidence about the artist, so adding one album lifts every unheard song by that
+    // artist, years old or not.
+    test("is the song's own, not its artist's", () {
+      final heard = {'liked': (completes: 4, skips: 0)};
+      List<Song> library(DateTime newOne) => [
+            added('liked', firstImport, artist: 'A'),
+            added('older', firstImport, artist: 'A'),
+            added('new', newOne, artist: 'A'),
+          ];
+
+      final boosted = SmartShuffle.beliefs(
+          library(now), (s) => heard[s.id] ?? unheard, now: now);
+      final plain = SmartShuffle.beliefs(
+          library(firstImport), (s) => heard[s.id] ?? unheard, now: now);
+
+      expect(boosted['older']!.artistMean, plain['older']!.artistMean);
+      expect(boosted['older']!.libraryMean, plain['older']!.libraryMean);
+    });
+
+    // RD: the boost reaches only the draw, so at the far right, which ranks by the average, a new song is no
+    // further up than an old unheard one.
+    test('ranks above an old unheard song at the far right', () {
+      final songs = [added('old', firstImport), added('new', now)];
+
+      final picks = SmartShuffle().pick(songs, 2,
+          exclude: {}, outcomes: (_) => unheard, taste: 1, now: now);
+
+      expect(picks.map((s) => s.id), ['new', 'old']);
+    });
+
+    // RD: the far left's bonus for unheard songs swamps the boost, or the boost is applied only at the right, so
+    // "play new stuff" treats a song added today like one unheard for years.
+    test('is picked first more often than an old unheard song at the far left',
+        () {
+      final shuffle = SmartShuffle(random: Random(11));
+      final songs = [
+        added('old', firstImport),
+        added('new', now),
+        for (final id in mixed.keys) added(id, firstImport),
+      ];
+      var newFirst = 0;
+      for (var i = 0; i < 2000; i++) {
+        final first = shuffle
+            .pick(songs, 1,
+                exclude: mixed.keys.toSet(),
+                outcomes: (s) => mixed[s.id] ?? unheard,
+                taste: 0,
+                now: now)
+            .single;
+        if (first.id == 'new') newFirst++;
+      }
+
+      expect(newFirst, greaterThan(1150));
+    });
+
+    // RD: the boost is dropped when the queue's reasons are saved, so after a restart, or on another device,
+    // "why this song" no longer says it was picked for being new.
+    test('is kept in the saved reason', () {
+      const reason = ShufflePick(
+          completes: 0, skips: 0, starred: false, artistMean: null, draw: 0.9,
+          typical: 0.8, newBoost: 1.2);
+
+      final read = PickReason.fromJson(reason.toJson()) as ShufflePick;
+
+      expect(read.newBoost, 1.2);
+    });
+  });
 }

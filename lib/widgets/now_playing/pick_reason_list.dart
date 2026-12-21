@@ -70,6 +70,8 @@ List<String> pickReasonLines(PickReason reason, AppLocalizations l10n) {
         l10n.pickReasonShuffleListens(reason.completes, reason.skips),
         if (reason.starred)
           l10n.pickReasonShuffleStar(SmartShuffle.starWeight.round()),
+        if (reason.newBoost > 0)
+          l10n.pickReasonShuffleNew(_fixed(reason.newBoost)),
         if (reason.artistMean case final mean?)
           l10n.pickReasonShuffleArtist(
               (mean * 100).round(), SmartShuffle.priorStrength.round())

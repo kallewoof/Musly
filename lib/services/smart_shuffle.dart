@@ -15,7 +15,8 @@ class SongBelief {
       required this.beta,
       required this.outcomes,
       required this.artistMean,
-      required this.libraryMean});
+      required this.libraryMean,
+      this.newBoost = 0});
 
   final double alpha;
   final double beta;
@@ -27,6 +28,9 @@ class SongBelief {
 
   /// The record of the user's other songs: where a song without an artist record starts.
   final double libraryMean;
+
+  /// The completions the song counts as for being newly added and unheard (SmartShuffle.newSongBoost).
+  final double newBoost;
 
   /// The distribution's mean: how much the user is believed to like the song, from 0 to 1, with 0.5 neutral.
   double get typical => alpha / (alpha + beta);
@@ -56,6 +60,38 @@ class SmartShuffle {
   /// The slider's middle, where songs are ranked by their draw alone.
   static const double neutralTaste = 0.5;
 
+  /// How many completions a song added since the library's first import counts as while unheard, when just
+  /// added: between a completion and a star.
+  static const double newSongWeight = 1.5;
+
+  /// How fast that fades: by half over this long.
+  static const Duration newSongHalfLife = Duration(days: 30);
+
+  /// How long after the library's earliest addition a song still belongs to its first import.
+  static const Duration firstImport = Duration(days: 1);
+
+  /// The completions [song] counts as for being new: [newSongWeight] when just added, halving every
+  /// [newSongHalfLife]; none once it has been heard ([listens]), or when it came with the library's first
+  /// import, which began at [libraryStart] (the earliest addition): those are as old as the library itself.
+  static double newSongBoost(Song song,
+      {required int listens, required DateTime now, required DateTime? libraryStart}) {
+    final added = song.created;
+    if (listens > 0 || added == null || libraryStart == null) return 0;
+    if (added.difference(libraryStart) < firstImport) return 0;
+    final days = max(0, now.difference(added).inMinutes) / Duration.minutesPerDay;
+    return newSongWeight * pow(0.5, days / newSongHalfLife.inDays);
+  }
+
+  /// The earliest addition among [songs]: when the library's first import began.
+  static DateTime? libraryStartOf(Iterable<Song> songs) {
+    DateTime? start;
+    for (final s in songs) {
+      final added = s.created;
+      if (added != null && (start == null || added.isBefore(start))) start = added;
+    }
+    return start;
+  }
+
   /// How a song is ranked with the slider at [taste]. Left of the middle, songs heard least gain up to
   /// three times their [novelty], so at the far left a song never heard (novelty 1) outranks any heard one
   /// (at most 0.25), whatever their draws; right of it, the draw gives way to [typical], so at the far right songs play in order of
@@ -76,8 +112,13 @@ class SmartShuffle {
   /// Up to [count] songs from [candidates], never one in [exclude]. [recentArtists] are the artists just
   /// queued, newest last, so the gap holds across refills. Each pick's [ShufflePick] goes into [reasons].
   /// Each of [songs]' belief, by id. An artist's record comes from their songs among [songs].
+  /// A newly added song unheard yet gets [newSongBoost] on its own record only: it says nothing yet about its
+  /// artist or the library. [libraryStart] defaults to the earliest addition among [songs].
   static Map<String, SongBelief> beliefs(
-      List<Song> songs, ListenOutcomes Function(Song) outcomes) {
+      List<Song> songs, ListenOutcomes Function(Song) outcomes,
+      {DateTime? now, DateTime? libraryStart}) {
+    final at = now ?? DateTime.now();
+    final start = libraryStart ?? libraryStartOf(songs);
     final counts = <String, ListenOutcomes>{};
     final evidence = <String, ({double good, double bad})>{};
     final byArtist = <String, ({double good, double bad})>{};
@@ -116,12 +157,18 @@ class SmartShuffle {
               : (artistGood + priorStrength * library) /
                   (artistGood + artistBad + priorStrength);
           final mean = artist ?? library;
+          final o = counts[song.id]!;
+          final boost = newSongBoost(song,
+              listens: max(song.playCount ?? 0, o.completes + o.skips),
+              now: at,
+              libraryStart: start);
           return SongBelief(
-            alpha: e.good + priorStrength * mean,
+            alpha: e.good + boost + priorStrength * mean,
             beta: e.bad + priorStrength * (1 - mean),
-            outcomes: counts[song.id]!,
+            outcomes: o,
             artistMean: artist,
             libraryMean: library,
+            newBoost: boost,
           );
         }(),
     };
@@ -135,8 +182,11 @@ class SmartShuffle {
     List<String?> recentArtists = const [],
     Map<String, PickReason>? reasons,
     double taste = neutralTaste,
+    DateTime? now,
+    DateTime? libraryStart,
   }) {
-    final believed = beliefs(candidates, outcomes);
+    final believed =
+        beliefs(candidates, outcomes, now: now, libraryStart: libraryStart);
     final drawn = <(Song, ShufflePick)>[];
     for (final song in candidates) {
       if (exclude.contains(song.id)) continue;
@@ -154,6 +204,7 @@ class SmartShuffle {
           starred: song.starred == true,
           artistMean: b.artistMean,
           libraryMean: b.libraryMean,
+          newBoost: b.newBoost,
           draw: draw,
           typical: typical,
           taste: taste,

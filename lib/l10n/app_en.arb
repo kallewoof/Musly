@@ -4547,6 +4547,13 @@
   "@playlistIsolationFailed": {
     "description": "Shown when isolating a playlist, or ending its isolation, fails"
   },
+  "pickReasonShuffleNew": "Added recently and not heard yet: counts as {count} finishes",
+  "@pickReasonShuffleNew": {
+    "description": "Smart Shuffle's reason for a newly added song: the boost it gets, in finished listens",
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
   "tvPairingScan": "Or scan this with your phone's camera to sign in with the account Musly on the phone uses",
   "@tvPairingScan": {
     "description": "Under the QR code on the TV's sign-in screen"

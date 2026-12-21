@@ -3647,6 +3647,11 @@ class AppLocalizationsRo extends AppLocalizations {
       'Could not change the playlist. Only its owner can isolate it.';
 
   @override
+  String pickReasonShuffleNew(String count) {
+    return 'Added recently and not heard yet: counts as $count finishes';
+  }
+
+  @override
   String get tvPairingScan =>
       'Or scan this with your phone\'s camera to sign in with the account Musly on the phone uses';
 
