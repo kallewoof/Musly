@@ -246,6 +246,12 @@ class PlayerProvider extends ChangeNotifier
   Timer? _stallTimer;
   Duration? _stallPosition;
   int _stallTicks = 0;
+
+  /// Whether the player is waiting for the stream (loading or buffering), as its state stream last said.
+  bool _buffering = false;
+
+  @visibleForTesting
+  set debugBuffering(bool buffering) => _buffering = buffering;
   String? _startStallSongId;
   int _startStallTicks = 0;
   int _startStallReloads = 0;
@@ -639,12 +645,14 @@ class PlayerProvider extends ChangeNotifier
   /// A damaged file can leave the decoder stuck at the end of a song, still playing but never finishing,
   /// so nothing moves on to the next one. Three checks (a second apart) without progress in the last two
   /// seconds of a song count as its end. Earlier in a song a pause in progress is more likely the network
-  /// buffering, and is left alone.
+  /// buffering, and is left alone; so is one at the end while the player says it is buffering: a stuck
+  /// decoder reports itself ready, and a stream waiting on a slow network (mobile data) catches up.
   @visibleForTesting
   void checkForStallAtEnd() {
     final nearEnd = _duration > Duration.zero &&
         _duration - _position <= const Duration(seconds: 2);
     if (!_isPlaying ||
+        _buffering ||
         _isRenderingRemotely ||
         _isPlayingRadio ||
         !nearEnd ||
@@ -662,8 +670,13 @@ class PlayerProvider extends ChangeNotifier
     // the queue's source is dropped and the next song loaded afresh, as a pick from the queue would be.
     _concatenatingSource = null;
     if (_repeatMode == RepeatMode.one) {
+      _log('stuck at the end of the song: playing it again');
+      // Heard to its last seconds: a loop, and so a listen of its own, which the restart's jump to the start
+      // (not a position seen going back) would not otherwise make.
+      if (_currentSong case final song?) _listenAgain(song);
       unawaited(stop().then((_) => play()));
     } else {
+      _log('stuck at the end of the song: moving on');
       unawaited(skipNext());
     }
   }
@@ -1650,6 +1663,8 @@ class PlayerProvider extends ChangeNotifier
 
         final wasPlaying = _isPlaying;
         _isPlaying = state.playing;
+        _buffering = state.processingState == ProcessingState.buffering ||
+            state.processingState == ProcessingState.loading;
 
         if (wasPlaying != _isPlaying && !_reactivatingSession) {
           debugPrint(

@@ -104,6 +104,35 @@ void main() {
     expect(player.position, Duration.zero);
   });
 
+  // RD: a stream stalled on mobile data in a song's last seconds is taken for a stuck decoder, so the song stops
+  // for seconds and then starts over (on repeat-one) or is cut short, instead of finishing once the data arrives.
+  test('a song buffering at its end is left alone', () async {
+    player.setRepeatMode(RepeatMode.one);
+    await player.seek(const Duration(seconds: 199));
+    player.debugSetPlaying(true);
+    player.debugBuffering = true;
+
+    await check(10);
+
+    expect(player.currentSong?.id, 'a');
+    expect(player.position, const Duration(seconds: 199));
+  });
+
+  // RD: the restart of a song stuck at its end is not counted as a loop, so two plays go into one listen (281 s
+  // heard of a 139 s song) and the play count falls one short.
+  test('with repeat-one a stuck song starting over is a listen of its own',
+      () async {
+    player.setRepeatMode(RepeatMode.one);
+    await player.seek(const Duration(seconds: 199));
+    player.debugSetPlaying(true);
+    final serial = player.listenSerial;
+
+    await check(4);
+
+    expect(player.listenSerial, serial + 1);
+    expect(player.lastLeft?.id, 'a');
+  });
+
   // RD: the watchdog takes any pause in progress for a stuck file, so a song buffering on a slow network is
   // skipped part-way through.
   test('a pause in progress mid-song is left alone', () async {
