@@ -7,6 +7,7 @@ import 'package:musly/providers/player_provider.dart';
 import 'package:musly/services/audio_handler.dart';
 import 'package:musly/services/jukebox_service.dart';
 import 'package:musly/services/recommendation_service.dart';
+import 'package:musly/services/smart_shuffle.dart';
 import 'package:musly/services/storage_service.dart';
 import 'package:musly/services/subsonic_service.dart';
 import 'package:musly/services/transcoding_service.dart';
@@ -318,5 +319,118 @@ void main() {
     expect(player.currentSong, playing);
     expect(player.pickReasonOf(playing.id), same(why));
     expect((player.pickReasonOf(player.queue[1].id) as ShufflePick).taste, 1);
+  });
+
+  /// A library of [liked] songs (starred, or played over 20 times, alternately) and [others] that are neither,
+  /// one of them played exactly 20 times; once the player has loaded its saved settings, which would otherwise
+  /// land after the test sets its own.
+  Future<List<Song>> exclusiveLibrary(int liked, int others) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final songs = [
+      for (var i = 0; i < liked; i++)
+        Song(
+            id: 'l$i',
+            title: 'L$i',
+            artist: 'A${i % 6}',
+            duration: 200,
+            starred: i.isEven,
+            playCount: i.isEven ? 0 : 21),
+      for (var i = 0; i < others; i++)
+        Song(
+            id: 'o$i',
+            title: 'O$i',
+            artist: 'B${i % 6}',
+            duration: 200,
+            playCount: i == 0 ? 20 : 3),
+    ];
+    library = _Library(SubsonicService(), songs);
+    player.setLibraryProvider(library);
+    return songs;
+  }
+
+  // RD: the filter is skipped, or counts a song played 20 times as liked, so the mode plays the whole library; or
+  // the picks follow the slider, left at its right end, so the same few most-liked songs come back every time; or
+  // the mode is not saved, and a restart drops back to the plain slider.
+  test(
+      'Exclusive Liked picks only favourites and songs played over 20 times, '
+      'and is kept', () async {
+    await exclusiveLibrary(7, 20);
+    await player.setExclusiveLiked(true);
+
+    await start(player.smartShuffle);
+
+    expect(ids(), {for (var i = 0; i < 7; i++) 'l$i'});
+    expect(player.smartShuffleTaste, 1.0);
+    for (final s in player.queue) {
+      expect((player.pickReasonOf(s.id) as ShufflePick).taste,
+          SmartShuffle.neutralTaste);
+    }
+
+    final again = PlayerProvider(
+        SubsonicService(),
+        StorageService(),
+        FakeCastService(),
+        UpnpService(),
+        MuslyAudioHandler(),
+        JukeboxService(),
+        TranscodingService());
+    addTearDown(again.dispose);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(again.exclusiveLiked, isTrue);
+  });
+
+  // RD: the week's rest still applies, so the liked songs heard most recently never come back while older ones
+  // are left; the mode's point is hearing them again.
+  test('Exclusive Liked brings back the songs heard this week', () async {
+    final songs = await exclusiveLibrary(30, 0);
+    final now = DateTime.now();
+    server.recentlyHeard = [
+      for (var i = 0; i < 30; i++)
+        (id: songs[i].id, at: now.subtract(Duration(minutes: 30 + i))),
+    ];
+    await listenedTo(const []);
+    await player.setExclusiveLiked(true);
+
+    await start(player.smartShuffle);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    // With the rest, only the ten heard longest ago (l20 to l29) could be picked. Picked at random, all ten
+    // from them is one chance in C(30, 10), about 3e-8.
+    expect(player.queue, hasLength(10));
+    expect(
+        ids().intersection({for (var i = 0; i < 20; i++) 'l$i'}), isNotEmpty);
+  });
+
+  // RD: a top-up leaves out the whole queue, songs already played included, so with a few dozen liked songs the
+  // queue runs dry after one pass.
+  test('Exclusive Liked tops up from songs the queue has already played',
+      () async {
+    await exclusiveLibrary(12, 10);
+    await player.setExclusiveLiked(true);
+    await start(player.smartShuffle);
+    await start(() => player.adoptTrackAt(8));
+
+    await start(player.skipNext);
+
+    expect(player.queue, hasLength(20));
+    expect(player.queue.every((s) => s.id.startsWith('l')), isTrue);
+  });
+
+  // RD: switching the mode applies only from the next top-up, so the ten songs already queued play on as if
+  // nothing happened, in either direction.
+  test(
+      'entering or leaving Exclusive Liked re-picks the songs after the current one',
+      () async {
+    await exclusiveLibrary(7, 20);
+    await start(player.smartShuffle);
+    final playing = player.currentSong;
+
+    await start(() => player.setExclusiveLiked(true));
+    expect(player.currentSong, playing);
+    expect(
+        player.queue.skip(1).map((s) => s.id), everyElement(startsWith('l')));
+
+    await start(() => player.setExclusiveLiked(false));
+    expect(player.queue.skip(1).where((s) => s.id.startsWith('o')), isNotEmpty);
   });
 }

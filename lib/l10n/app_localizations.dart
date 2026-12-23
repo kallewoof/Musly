@@ -6358,6 +6358,18 @@ abstract class AppLocalizations {
   /// **'Smart Shuffle: new to me or favourites'**
   String get smartShuffleTasteLabel;
 
+  /// Smart Shuffle's hidden mode, entered by holding the slider past its right end: only favourites and much-played songs, as often as they come up
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive Liked'**
+  String get exclusiveLiked;
+
+  /// Tooltip and accessibility hint of the Exclusive Liked badge
+  ///
+  /// In en, this message translates to:
+  /// **'Only favourites and songs played over 20 times. Tap to go back to the slider'**
+  String get exclusiveLikedLeave;
+
   /// Smart Shuffle: the rank the slider (toward new songs) gave the song
   ///
   /// In en, this message translates to:

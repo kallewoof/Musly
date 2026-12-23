@@ -805,6 +805,7 @@ class PlayerProvider extends ChangeNotifier
       'mix': _smartMix.name,
       'playlist': _queueSource,
       'taste': _smartShuffleTaste,
+      'exclusive': _exclusiveLiked,
       'reasons': _reasonsJson(budget: _syncedReasonsBytes),
     });
   }
@@ -907,6 +908,10 @@ class PlayerProvider extends ChangeNotifier
     if (state?['taste'] case final num taste) {
       _smartShuffleTaste = taste.toDouble().clamp(0.0, 1.0);
       unawaited(_storageService.saveSmartShuffleTaste(_smartShuffleTaste));
+    }
+    if (state?['exclusive'] case final bool exclusive) {
+      _exclusiveLiked = exclusive;
+      unawaited(_storageService.saveExclusiveLiked(exclusive));
     }
     _pickReasons =
         _reasonsFrom(state?['reasons'] as Map<String, dynamic>? ?? const {});
@@ -1634,6 +1639,11 @@ class PlayerProvider extends ChangeNotifier
 
     _storageService.getSmartShuffleTaste().then((saved) {
       _smartShuffleTaste = saved;
+      notifyListeners();
+    });
+
+    _storageService.getExclusiveLiked().then((saved) {
+      _exclusiveLiked = saved;
       notifyListeners();
     });
 
@@ -3052,6 +3062,29 @@ class PlayerProvider extends ChangeNotifier
   /// alone (SmartShuffle.rank).
   double get smartShuffleTaste => _smartShuffleTaste;
 
+  bool _exclusiveLiked = false;
+
+  /// Smart Shuffle's Exclusive Liked mode, entered by holding the slider past its right end: only favourites
+  /// and songs played more than [exclusivePlays] times, with no week's rest between plays, in random order.
+  bool get exclusiveLiked => _exclusiveLiked;
+
+  /// Plays above which a song counts as liked in Exclusive Liked mode, starred or not.
+  static const exclusivePlays = 20;
+
+  /// Enters Exclusive Liked mode ([on]), the slider left at its right end, or leaves it. A running Smart
+  /// Shuffle re-picks the songs after the current one at once.
+  Future<void> setExclusiveLiked(bool on) async {
+    _exclusiveLiked = on;
+    if (on) {
+      _smartShuffleTaste = 1;
+      unawaited(_storageService.saveSmartShuffleTaste(_smartShuffleTaste));
+    }
+    unawaited(_storageService.saveExclusiveLiked(on));
+    _markQueueChanged();
+    notifyListeners();
+    if (isSmartShuffle) await smartShuffle();
+  }
+
   /// Moves the slider. A running Smart Shuffle re-picks the songs after the current one at once.
   Future<void> setSmartShuffleTaste(double taste) async {
     _smartShuffleTaste = taste.clamp(0.0, 1.0);
@@ -3184,7 +3217,8 @@ class PlayerProvider extends ChangeNotifier
   /// a refill the queue itself. A queue being replaced is not left out: after a whole-library shuffle it holds every
   /// song. Only when too few songs are left (everything has been heard within the cooldown) do heard songs come
   /// back, as many as needed, those heard longest ago first. Within an isolated playlist the picks are its songs,
-  /// by its own record ([_playlistCandidates]); elsewhere its songs are left out unless starred.
+  /// by its own record ([_playlistCandidates]); elsewhere its songs are left out unless starred. In
+  /// [exclusiveLiked] mode the picks are liked songs only, in random order, the heard ones included.
   List<Song> _smartShufflePicks(int count,
       {bool startingQueue = false, Map<String, PickReason>? reasons}) {
     final rec = _recommendationService;
@@ -3204,12 +3238,21 @@ class PlayerProvider extends ChangeNotifier
       outcomes = rec?.listenOutcomes ??
           (s) => (completes: s.completeCount ?? 0, skips: s.skipCount ?? 0);
     }
+    final exclusive = _exclusiveLiked;
+    final pool = exclusive
+        ? [
+            for (final s in candidates)
+              if (s.starred == true || (s.playCount ?? 0) > exclusivePlays) s
+          ]
+        : candidates;
+    // Without the week's rest a few dozen liked songs would run out if the songs already played stayed out.
+    final queued = exclusive ? _queue.skip(max(0, _currentIndex)) : _queue;
     var picked = <String, PickReason>{};
     List<Song> pick(int keepOut) => _smartShuffle.pick(
-          candidates,
+          pool,
           count,
           exclude: {
-            if (!startingQueue) ..._queue.map((s) => s.id),
+            if (!startingQueue) ...queued.map((s) => s.id),
             ...heard.take(keepOut),
           },
           outcomes: outcomes,
@@ -3221,12 +3264,12 @@ class PlayerProvider extends ChangeNotifier
                     s.knownArtist
                 ],
           reasons: picked = {},
-          taste: _smartShuffleTaste,
+          taste: exclusive ? SmartShuffle.neutralTaste : _smartShuffleTaste,
           // The first import is dated by the whole library, not by the songs a filter or a playlist leaves.
           libraryStart: SmartShuffle.libraryStartOf(
               _libraryProvider?.cachedAllSongs ?? const <Song>[]),
         );
-    var keepOut = heard.length;
+    var keepOut = exclusive ? 0 : heard.length;
     var picks = pick(keepOut);
     while (picks.length < count && keepOut > 0) {
       keepOut = max(0, keepOut - (count - picks.length));

@@ -80,6 +80,9 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
   out `e9d369d`, `68a6dcc`, `4226e6c`; the slider `1982a82`, `4fa3954`, `2dbc45e`; kept across a restart
   `9ba8a76`; "why" `5c52507`, `cf153f9`, `c1f2c95`; server counts in the scores `b2ffdac`; songs without tags
   `4dd2dad`; song scores for the car and the kids' mix `6fc4a2c`.
+- Exclusive Liked (the super-project's ROADMAP, W14): `PlayerProvider.exclusiveLiked`, filtering
+  `_smartShufflePicks`, kept and synced with the queue state like the slider's position; the hold that unhinges
+  the slider and the badge in its place in `smart_shuffle_taste_slider.dart`.
 
 ### Features of our own
 - Library Shuffle button `36545a5`; search fixes `a9efaf6`, `a6ff104`; tag editing `b98ea5b`; song info sheet

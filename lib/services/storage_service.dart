@@ -58,6 +58,7 @@ class StorageService {
   static const String _queueIndexKey = 'queue_index';
   static const String _shuffleModeKey = 'shuffle_mode';
   static const String _smartShuffleTasteKey = 'smart_shuffle_taste';
+  static const String _exclusiveLikedKey = 'smart_shuffle_exclusive_liked';
   static const String _repeatModeKey = 'repeat_mode';
   static const String _gaplessPlaybackKey = 'gapless_playback';
   static const String _lrcLibFallbackKey = 'lrclib_fallback';
@@ -520,6 +521,16 @@ class StorageService {
   Future<double> getSmartShuffleTaste() async {
     final prefs = await _prefs;
     return prefs.getDouble(_smartShuffleTasteKey) ?? SmartShuffle.neutralTaste;
+  }
+
+  Future<void> saveExclusiveLiked(bool on) async {
+    final prefs = await _prefs;
+    await prefs.setBool(_exclusiveLikedKey, on);
+  }
+
+  Future<bool> getExclusiveLiked() async {
+    final prefs = await _prefs;
+    return prefs.getBool(_exclusiveLikedKey) ?? false;
   }
 
   Future<void> saveRepeatMode(int mode) async {

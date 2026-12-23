@@ -254,6 +254,27 @@ void main() {
     expect(await StorageService().getSmartShuffleTaste(), 0.2);
   });
 
+  // RD: Exclusive Liked stays on the device that entered it, so the desktop that takes over the phone's queue tops
+  // it up from the whole library while showing the slider.
+  test('Exclusive Liked goes with the queue, and is taken over', () async {
+    server.queueState = true;
+    player = await playerWith({});
+    player.queue.addAll([song('a'), song('b')]);
+    await player.adoptTrackAt(1);
+    await pushedState();
+
+    await player.setExclusiveLiked(true);
+    expect((await pushedState())?['exclusive'], isTrue);
+
+    final other = await playerWith({});
+    addTearDown(other.dispose);
+    server.saveFromOtherDevice('Musly-ios-other', ['a', 'b'], 1, 0,
+        state: jsonEncode({'exclusive': true}));
+    expect(await other.adoptRemoteQueue(), isTrue);
+    expect(other.exclusiveLiked, isTrue);
+    expect(await StorageService().getExclusiveLiked(), isTrue);
+  });
+
   // RD: the state is sent to every server, so a server that does not know it (upstream navidrome, gonic) is
   // sent a parameter it may refuse, failing every queue save.
   test('sends no state to a server without the extension', () async {

@@ -4311,6 +4311,14 @@
   "@smartShuffleTasteLabel": {
     "description": "Accessibility label of the Smart Shuffle slider"
   },
+  "exclusiveLiked": "Exclusive Liked",
+  "@exclusiveLiked": {
+    "description": "Smart Shuffle's hidden mode, entered by holding the slider past its right end: only favourites and much-played songs, as often as they come up"
+  },
+  "exclusiveLikedLeave": "Only favourites and songs played over 20 times. Tap to go back to the slider",
+  "@exclusiveLikedLeave": {
+    "description": "Tooltip and accessibility hint of the Exclusive Liked badge"
+  },
   "pickReasonShuffleTowardNew": "ranked {rank}: the slider favours songs heard least",
   "@pickReasonShuffleTowardNew": {
     "description": "Smart Shuffle: the rank the slider (toward new songs) gave the song",

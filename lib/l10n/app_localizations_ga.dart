@@ -3480,6 +3480,13 @@ class AppLocalizationsGa extends AppLocalizations {
   String get smartShuffleTasteLabel => 'Smart Shuffle: new to me or favourites';
 
   @override
+  String get exclusiveLiked => 'Exclusive Liked';
+
+  @override
+  String get exclusiveLikedLeave =>
+      'Only favourites and songs played over 20 times. Tap to go back to the slider';
+
+  @override
   String pickReasonShuffleTowardNew(String rank) {
     return 'ranked $rank: the slider favours songs heard least';
   }
