@@ -96,6 +96,8 @@ dev_dependencies:
   # encourage good coding practices. The lint set provided by the package is
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.1
+  # The bridge tests (test/services/media_kit_queue_edit_test.dart) silence mpv through it.
+  media_kit: ^1.2.6
   mockito: ^5.6.3
   mocktail: ^1.0.3
   http: ^1.2.0

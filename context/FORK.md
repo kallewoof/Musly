@@ -40,7 +40,8 @@ Each area lists its commits (oldest first). "Risk" is where a rebase meets upstr
   it in Musly (`PairingLinkHandler`; iOS registers the scheme and `FlutterDeepLinkingEnabled` in `Info.plist`),
   which asks, then posts its own login to the TV sealed with the key (AES-GCM, `cryptography`).
 - Linux/Windows sqflite FFI `9da9747`; macOS plain HTTP to the LAN address `fd8be60`.
-- `packages/just_audio_media_kit/` vendored (2.1.0) and patched so a damaged frame is not fatal: `2b4728a`.
+- `packages/just_audio_media_kit/` vendored (2.1.0) and patched so a damaged frame is not fatal: `2b4728a`; and
+  so removing the songs before the playing one changes its index once (`concatenatingRemoveRange`).
 - `packages/audio_service/` vendored (0.18.19) and patched for the play-button claim (Features of our own).
 - This file `83a1694` and the commits that update it; the lock of the packages our Flutter pins `b790762`.
 - Risk: `pubspec.yaml`/`pubspec.lock`, `ios/` project files, `test/bootstrap.dart` (ours gives each test file

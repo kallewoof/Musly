@@ -366,6 +366,17 @@ class MediaKitPlayer extends AudioPlayerPlatform {
   @override
   Future<ConcatenatingRemoveRangeResponse> concatenatingRemoveRange(
       ConcatenatingRemoveRangeRequest request) async {
+    final playing = _player.state.playlist.index;
+    // Patched (Musly): removed one at a time, the items before the playing one would move it down an index at a
+    // time, each step reported as a change of track to whatever the caller's new queue holds there. Moved in
+    // front of them first, it changes index once, to the one it ends at.
+    if (request.endIndex <= playing) {
+      await _player.move(playing, request.startIndex);
+      for (var i = request.startIndex; i < request.endIndex; i++) {
+        await _player.remove(request.startIndex + 1);
+      }
+      return ConcatenatingRemoveRangeResponse();
+    }
     for (var i = request.startIndex; i < request.endIndex; i++) {
       await _player.remove(request.startIndex);
     }
