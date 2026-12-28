@@ -1780,6 +1780,8 @@ class PlayerProvider extends ChangeNotifier
             index != _currentIndex &&
             !_isRenderingRemotely &&
             _concatenatingSource != null) {
+          _log('queue position $index'
+              '${index >= 0 && index < _queue.length ? ' (${_queue[index].id})' : ''}');
           if (index >= 0 && index < _queue.length) {
             _applyReplayGain(_queue[index]).catchError((_) {});
           }

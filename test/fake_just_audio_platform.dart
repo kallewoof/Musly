@@ -86,6 +86,9 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   @override
   Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
 
+  /// Reports [error] the way the native player reports an item it could not load.
+  void failItem(PlatformException error) => _events.addError(error);
+
   @override
   Stream<PlayerDataMessage> get playerDataMessageStream => _data.stream;
 

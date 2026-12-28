@@ -167,7 +167,12 @@ class MuslyAudioHandler extends BaseAudioHandler with SeekHandler {
     _localStateSub = _player.playbackEventStream.listen((event) {
       if (_remotePlayback) return;
       playbackState.add(_buildPlaybackState(event));
-    });
+    },
+        // The native player's errors arrive only on this stream (playerStateStream drops them). One is all that
+        // says why an item failed to load: iOS then moves past it on its own.
+        onError: (Object e) => unawaited(PlaybackLog.instance.record(
+            'player error: '
+            '${e is PlatformException ? '${e.code} ${e.message} ${e.details ?? ''}' : e}')));
 
     if (!kIsWeb && Platform.isAndroid) {
       androidPlaybackInfo.add(LocalAndroidPlaybackInfo());
