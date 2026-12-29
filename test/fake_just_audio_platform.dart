@@ -89,6 +89,13 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   /// Reports [error] the way the native player reports an item it could not load.
   void failItem(PlatformException error) => _events.addError(error);
 
+  /// Moves to [index] on the player's own, as at a song's end or past an item that failed to load.
+  void advanceTo(int index) {
+    _index = index;
+    _position = Duration.zero;
+    _emit();
+  }
+
   @override
   Stream<PlayerDataMessage> get playerDataMessageStream => _data.stream;
 

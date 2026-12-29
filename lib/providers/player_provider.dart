@@ -1934,7 +1934,7 @@ class PlayerProvider extends ChangeNotifier
         await play();
         return;
       } else if (_repeatMode == RepeatMode.all && _queue.isNotEmpty) {
-        await _audioPlayer.seek(Duration.zero, index: 0);
+        await _seekToIndex(Duration.zero, 0);
         await play();
         return;
       }
@@ -2205,7 +2205,7 @@ class PlayerProvider extends ChangeNotifier
             if (targetIndex >= 0 && targetIndex < _queue.length) {
               _applyReplayGain(_queue[targetIndex]).catchError((_) {});
             }
-            await _audioPlayer.seek(Duration.zero, index: targetIndex);
+            await _seekToIndex(Duration.zero, targetIndex);
             return;
           } else if (targetIndex == _currentIndex && !_isPlaying) {
             await play();
@@ -2890,7 +2890,7 @@ class PlayerProvider extends ChangeNotifier
       return;
     } else {
       if (_concatenatingSource != null && _currentIndex >= 0) {
-        await _audioPlayer.seek(position, index: _currentIndex);
+        await _seekToIndex(position, _currentIndex);
       } else {
         await _audioPlayer.seek(position);
       }
@@ -2927,16 +2927,16 @@ class PlayerProvider extends ChangeNotifier
         do {
           next = Random().nextInt(_queue.length);
         } while (next == _currentIndex);
-        await _audioPlayer.seek(Duration.zero, index: next);
+        await _seekToIndex(Duration.zero, next);
       } else if (_currentIndex < _queue.length - 1) {
-        await _audioPlayer.seek(Duration.zero, index: _currentIndex + 1);
+        await _seekToIndex(Duration.zero, _currentIndex + 1);
       } else if (_isRadioQueue || _autoDjService.isEnabled) {
         await _checkAndRefillAutoQueue();
         if (_currentIndex < _queue.length - 1) {
-          await _audioPlayer.seek(Duration.zero, index: _currentIndex + 1);
+          await _seekToIndex(Duration.zero, _currentIndex + 1);
         }
       } else if (_repeatMode == RepeatMode.all) {
-        await _audioPlayer.seek(Duration.zero, index: 0);
+        await _seekToIndex(Duration.zero, 0);
       }
       return;
     }
@@ -3333,14 +3333,14 @@ class PlayerProvider extends ChangeNotifier
         final prevId = _shuffleHistory.removeLast();
         final prev = _queue.indexWhere((s) => s.id == prevId);
         if (prev != -1) {
-          await _audioPlayer.seek(Duration.zero, index: prev);
+          await _seekToIndex(Duration.zero, prev);
           return;
         }
       }
       if (_currentIndex > 0) {
-        await _audioPlayer.seek(Duration.zero, index: _currentIndex - 1);
+        await _seekToIndex(Duration.zero, _currentIndex - 1);
       } else if (_repeatMode == RepeatMode.all && _queue.isNotEmpty) {
-        await _audioPlayer.seek(Duration.zero, index: _queue.length - 1);
+        await _seekToIndex(Duration.zero, _queue.length - 1);
       } else {
         _leavingUnjudged = false;
         await seek(Duration.zero);
@@ -3372,7 +3372,7 @@ class PlayerProvider extends ChangeNotifier
   Future<void> skipToIndex(int index) async {
     if (index >= 0 && index < _queue.length) {
       if (_concatenatingSource != null && !_isRenderingRemotely) {
-        await _audioPlayer.seek(Duration.zero, index: index);
+        await _seekToIndex(Duration.zero, index);
       } else {
         await playSong(_queue[index],
             playlist: _queue, startIndex: index, keepRefill: true);
@@ -3873,6 +3873,15 @@ class PlayerProvider extends ChangeNotifier
     }
   }
 
+  /// The queue position last asked of the player, until it gets there. A move to any other position is the
+  /// player's own: the song before it ended, or failed to load and was passed over.
+  int? _requestedIndex;
+
+  Future<void> _seekToIndex(Duration position, int index) {
+    if (index != _currentIndex) _requestedIndex = index;
+    return _audioPlayer.seek(position, index: index);
+  }
+
   Future<void> _onCurrentIndexChanged(int newIndex) async {
     if (newIndex < 0 || newIndex >= _queue.length) return;
     if (newIndex == _currentIndex) return;
@@ -3883,6 +3892,14 @@ class PlayerProvider extends ChangeNotifier
     if (_sleepTimerEndCurrentSong) {
       _doSleepTimerStop();
       return;
+    }
+
+    final requested = newIndex == _requestedIndex;
+    _requestedIndex = null;
+    // The player moving on by itself from a song heard under a second did not reach its end: the song failed to
+    // load (iOS passes over such an item), and leaving it is no verdict on it.
+    if (!requested && _trackedHeard < const Duration(seconds: 1)) {
+      _leavingUnjudged = true;
     }
 
     retireCurrentTrack();
